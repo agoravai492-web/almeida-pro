@@ -2,7 +2,7 @@
 
 PWA mobile-first de treinos e consultoria fitness, com área de membros estilo Netflix, gestão de treinos e acompanhamento de progresso. Este arquivo guarda o prompt completo para recriar ou evoluir o app com uma IA.
 
-**Como usar:** copie tudo o que está na seção "Prompt" e cole na IA. Coloque a imagem do logotipo em `assets/logo.jpg` (a IA deve referenciá-la; ela não vem no prompt).
+**Como usar:** copie tudo o que está na seção "Prompt" e cole na IA. Coloque a imagem do logotipo em `logo.jpg` (a IA deve referenciá-la; ela não vem no prompt).
 
 ---
 
@@ -13,12 +13,12 @@ Crie uma aplicação web responsiva (mobile-first, PWA) chamada **"Almeida Pro"*
 ### Identidade e design
 - Tema escuro: fundo `#0F172A`, cartões `#1E293B`, destaques em verde-neon `#10B981` e laranja `#F97316` nos botões de ação.
 - Tipografia: Barlow Condensed (títulos) e Barlow (texto), com fallback para fontes do sistema.
-- Use o logotipo enviado (`assets/logo.jpg`) no cabeçalho e na tela de login. Fundo do cabeçalho e do login combinando com o logo (`#121E2E`).
+- Use o logotipo enviado (`logo.jpg`) no cabeçalho e na tela de login. Fundo do cabeçalho e do login combinando com o logo (`#121E2E`).
 - Cantos arredondados, sombras suaves, feedback ao toque nos botões, respeito a `prefers-reduced-motion` e às áreas seguras do celular (`safe-area-inset`).
 - Navegação por barra inferior. Botão de alternância **Aluno | Treinador** fixo no cabeçalho, para testes.
 
 ### Tela de login
-- **Contas:** aluno e treinador criam usuário e senha na interface (nome, usuário, senha e confirmação). Senha com hash PBKDF2 via WebCrypto; bloqueio de 30 s após 5 tentativas erradas. Conta de treinador exige um código de treinador (o primeiro treinador define o código). Sessão lembrada; botão "Sair". Dados do app separados por usuário. Botão "Ver demonstração (sem conta)".
+- **Contas:** aluno e treinador criam usuário e senha na interface (nome, usuário, senha e confirmação). Senha com hash PBKDF2 via WebCrypto; bloqueio de 30 s após 5 tentativas erradas. Conta de treinador exige um código de treinador (o primeiro treinador define o código). Sessão lembrada; botão "Sair". Dados do app separados por usuário.
 - Logo, frase de apresentação e botões "Entrar como aluno" e "Entrar como treinador".
 - Card **"Teste 7 dias grátis"**: mostra "Faltam N dias grátis" com contagem real. No dia 8, abre uma tela de assinatura por **R$ 29,90/mês**. Inclua o botão "Simular dia 8 (demonstração)".
 
@@ -58,8 +58,8 @@ Crie uma aplicação web responsiva (mobile-first, PWA) chamada **"Almeida Pro"*
 4. **Alunos**: busca, filtro Todos / Ativo / Inadimplente, detalhes por aluno (frequência, dias sem treinar, peso, % de gordura, WhatsApp, marcar inadimplente/ativo), formulário de novo aluno, **avaliação física** (sexo, idade, peso, altura, 3 dobras; IMC com classificação e % de gordura por Jackson-Pollock calculados automaticamente) com **histórico por aluno** (evolução de peso e gordura, gráficos, massa magra e massa gorda, enviar resultado por WhatsApp) e **gerador de link de checkout/assinatura** por plano (Mensal R$ 149, Trimestral R$ 129, Consultoria VIP R$ 299).
    - Também inclui o card de avaliação por foto + IA.
 
-### Dados fictícios
-Preencha tudo com dados realistas: 8 alunos (nomes, planos, status, frequência, peso e % de gordura), 12 programas com capas coloridas, 107 exercícios, receitas, plano alimentar, posts da comunidade e gráficos já preenchidos, para o app abrir funcional e navegável.
+### Dados
+O app abre **sem dados de exemplo**: sem alunos, posts, avaliações ou histórico. Tudo o que aparece vem do que o próprio usuário registra. O catálogo de programas e os 107 exercícios são o conteúdo base do app.
 
 ### Requisitos técnicos
 - HTML, CSS e JavaScript puros em um único `index.html` (sem framework e sem dependências externas além das fontes do Google Fonts).
@@ -83,10 +83,10 @@ almeida-pro/
 ├─ index.html
 ├─ manifest.json
 ├─ sw.js
-├─ assets/
-│  ├─ logo.jpg
-│  ├─ icon-192.png
-│  └─ icon-512.png
+├─ icon-192.png
+├─ icon-512.png
+├─ icon-maskable-512.png
+├─ logo.jpg
 ├─ PROMPT.md
 └─ README.md
 ```
@@ -95,4 +95,4 @@ almeida-pro/
 
 1. Crie um repositório público e envie os arquivos.
 2. Em **Settings → Pages**, escolha a branch `main` e a pasta `/ (root)`.
-3. Abra o endereço gerado (`https://SEU-USUARIO.github.io/almeida-pro/`) no celular e use "Adicionar à tela inicial".
+3. Abra o endereço gerado (`https://agoravai492-web.github.io/almeida-pro/`) no celular e use "Adicionar à tela inicial".
