@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/logo.jpg" alt="Almeida Pro" width="220">
+<img src="logo.jpg" alt="Almeida Pro" width="220">
 
 # Almeida Pro
 
 **Treinos, progresso e consultoria fitness em um só app.**
 Área de membros estilo Netflix, treino guiado e painel de gestão para o personal trainer.
 
-[Abrir o app](https://SEU-USUARIO.github.io/almeida-pro/) · [Prompt do projeto](PROMPT.md)
+[Abrir o app](https://agoravai492-web.github.io/almeida-pro/) · [Prompt do projeto](PROMPT.md)
 
 </div>
 
@@ -17,14 +17,15 @@
 
 O **Almeida Pro** é um PWA (aplicativo web instalável) mobile-first para personal trainers e alunos. O aluno treina com um app que lembra um serviço de streaming. O treinador gerencia alunos, treinos, avaliações e cobranças no mesmo lugar.
 
-O app tem dois perfis, com um botão de alternância no topo para testar: **Aluno** e **Treinador**.
+O app tem dois perfis, **Aluno** e **Treinador**, escolhidos na tela inicial.
 
 ## Funcionalidades
 
 ### Contas e acesso
 - Cada aluno e cada treinador cria o próprio **usuário e senha** dentro do app. A senha é guardada com hash (PBKDF2), nunca em texto puro.
 - Para criar uma conta de treinador é preciso um **código de treinador**: o primeiro treinador define o código, e os próximos precisam dele.
-- O teste grátis de 7 dias começa quando o aluno cria a conta. Há também um modo de demonstração, sem conta.
+- A tela inicial mostra apenas **Aluno** e **Treinador**. Cada um cria a conta ou entra com usuário e senha. O teste grátis de 7 dias começa quando o aluno cria a conta.
+- O app abre **zerado**: sem alunos, treinos, posts ou avaliações de exemplo.
 
 ### Para o aluno
 - **Home estilo Netflix:** banner do treino do dia e carrosséis de programas (personalizados, em casa, hipertrofia e treinos rápidos de 15 min).
@@ -60,7 +61,7 @@ Abra o endereço do app no celular e use **Adicionar à tela inicial** para inst
 
 ### No computador
 ```bash
-git clone https://github.com/SEU-USUARIO/almeida-pro.git
+git clone https://github.com/agoravai492-web/almeida-pro.git
 cd almeida-pro
 # abra o index.html no navegador, ou sirva a pasta localmente:
 npx serve .
@@ -69,7 +70,7 @@ npx serve .
 ### Publicar no GitHub Pages
 1. Envie os arquivos para um repositório público.
 2. Em **Settings → Pages**, escolha a branch `main` e a pasta `/ (root)`.
-3. Acesse `https://SEU-USUARIO.github.io/almeida-pro/`.
+3. Acesse `https://agoravai492-web.github.io/almeida-pro/`.
 
 ## Estrutura
 
@@ -78,10 +79,10 @@ almeida-pro/
 ├─ index.html
 ├─ manifest.json
 ├─ sw.js
-├─ assets/
-│  ├─ logo.jpg
-│  ├─ icon-192.png
-│  └─ icon-512.png
+├─ icon-192.png
+├─ icon-512.png
+├─ icon-maskable-512.png
+├─ logo.jpg
 ├─ PROMPT.md
 └─ README.md
 ```
