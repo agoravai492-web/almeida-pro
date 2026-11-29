@@ -21,6 +21,11 @@ O app tem dois perfis, com um botão de alternância no topo para testar: **Alun
 
 ## Funcionalidades
 
+### Contas e acesso
+- Cada aluno e cada treinador cria o próprio **usuário e senha** dentro do app. A senha é guardada com hash (PBKDF2), nunca em texto puro.
+- Para criar uma conta de treinador é preciso um **código de treinador**: o primeiro treinador define o código, e os próximos precisam dele.
+- O teste grátis de 7 dias começa quando o aluno cria a conta. Há também um modo de demonstração, sem conta.
+
 ### Para o aluno
 - **Home estilo Netflix:** banner do treino do dia e carrosséis de programas (personalizados, em casa, hipertrofia e treinos rápidos de 15 min).
 - **Desafio 21 Dias:** barra de progresso e grade de dias, com o próximo dia destravando ao concluir o treino.
@@ -83,6 +88,7 @@ almeida-pro/
 
 ## Limitações atuais
 
+- As contas ficam **no aparelho** (`localStorage`): não há recuperação de senha e quem cria a conta em um celular não entra em outro. Para contas reais entre dispositivos, use um backend como Supabase ou Firebase.
 - A IA de treinos e de avaliação por foto é **simulada**, com regras locais e sem modelo real.
 - Comunidade, alunos e avaliações ficam **no aparelho**. Para compartilhar entre usuários é preciso um backend.
 - O pagamento é **simulado**. Integre com um checkout real (Hotmart, Stripe, Mercado Pago etc.).

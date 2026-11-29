@@ -18,6 +18,7 @@ Crie uma aplicação web responsiva (mobile-first, PWA) chamada **"Almeida Pro"*
 - Navegação por barra inferior. Botão de alternância **Aluno | Treinador** fixo no cabeçalho, para testes.
 
 ### Tela de login
+- **Contas:** aluno e treinador criam usuário e senha na interface (nome, usuário, senha e confirmação). Senha com hash PBKDF2 via WebCrypto; bloqueio de 30 s após 5 tentativas erradas. Conta de treinador exige um código de treinador (o primeiro treinador define o código). Sessão lembrada; botão "Sair". Dados do app separados por usuário. Botão "Ver demonstração (sem conta)".
 - Logo, frase de apresentação e botões "Entrar como aluno" e "Entrar como treinador".
 - Card **"Teste 7 dias grátis"**: mostra "Faltam N dias grátis" com contagem real. No dia 8, abre uma tela de assinatura por **R$ 29,90/mês**. Inclua o botão "Simular dia 8 (demonstração)".
 
