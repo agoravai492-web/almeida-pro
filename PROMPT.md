@@ -63,7 +63,7 @@ Preencha tudo com dados realistas: 8 alunos (nomes, planos, status, frequência,
 
 ### Requisitos técnicos
 - HTML, CSS e JavaScript puros em um único `index.html` (sem framework e sem dependências externas além das fontes do Google Fonts).
-- PWA de verdade: `manifest.webmanifest` (nome "Almeida Pro", `display: standalone`, tema `#0F172A`, ícones 192 e 512 px gerados a partir do logo) e `sw.js` com cache offline do app e dos treinos salvos.
+- PWA de verdade: `manifest.json` (nome "Almeida Pro", `display: standalone`, tema `#0F172A`, ícones 192 e 512 px gerados a partir do logo) e `sw.js` com cache offline do app e dos treinos salvos.
 - Estado salvo em `localStorage` (XP, streak, desafio, teste grátis, posts, treinos offline, avaliações). Envolva toda leitura e escrita em `try/catch`.
 - Acessibilidade: `aria-label` em botões só com ícone, foco visível, contraste suficiente.
 - Escape de HTML em tudo que o usuário digita (posts, comentários, nomes).
@@ -81,7 +81,7 @@ Preencha tudo com dados realistas: 8 alunos (nomes, planos, status, frequência,
 ```
 almeida-pro/
 ├─ index.html
-├─ manifest.webmanifest
+├─ manifest.json
 ├─ sw.js
 ├─ assets/
 │  ├─ logo.jpg

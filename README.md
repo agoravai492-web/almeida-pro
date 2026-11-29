@@ -49,7 +49,7 @@ O app tem dois perfis, com um botão de alternância no topo para testar: **Alun
 ## Tecnologias
 
 - HTML, CSS e JavaScript puros, sem framework
-- PWA: `manifest.webmanifest` e service worker
+- PWA: `manifest.json` e service worker
 - Dados salvos no `localStorage` do aparelho
 - Fontes: Barlow e Barlow Condensed (Google Fonts)
 
@@ -76,7 +76,7 @@ npx serve .
 ```
 almeida-pro/
 ├─ index.html
-├─ manifest.webmanifest
+├─ manifest.json
 ├─ sw.js
 ├─ assets/
 │  ├─ logo.jpg
