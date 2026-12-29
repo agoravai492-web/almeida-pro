@@ -79,7 +79,9 @@ summary.ex{list-style:none;cursor:pointer}summary::-webkit-details-marker{displa
 #login{justify-content:flex-start}#login>:first-child{margin-top:auto}#login>:last-child{margin-bottom:auto}#auth label{text-align:left}
 #toast{z-index:100}
 #hd .seg{display:none!important}
-</style></head><body>
+</style><script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head><body>
 <div id="login"><img src="logo.jpg" alt="Almeida Pro"><p>Treinos, progresso e consultoria em um só lugar.</p><div id="auth" style="width:min(300px,80vw)"></div></div>
 <header id="hd"><img src="logo.jpg" alt="Almeida Pro"><b>Almeida Pro</b><div class="seg"><button id="ra" class="on" onclick="setRole('a')">Aluno</button><button id="rt" onclick="setRole('t')">Treinador</button></div></header>
 <main id="main"></main><nav id="nav"></nav><div id="wk"></div><div id="tm"><span>Descanso</span><b id="tmv">0:00</b><button onclick="adj(-15)">−15s</button><button onclick="adj(15)">+15s</button><button onclick="skip()">Pular</button></div><div id="toast"></div>
@@ -137,7 +139,7 @@ function lnk(){const l='https://pay.almeidapro.app/assinar/'+$('#pl').value.toLo
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let ST={pts:0,streak:0,last:'',day:1,trial:0,sub:0,r6:0,r18:0,off:{},posts:[],ck:[],hist:[],wts:[],meals:[],md:'',goal:0,custom:[],students:[],ev:{}};
 const DEF=JSON.stringify(ST);let SK='fs';function ldST(k){SK=k;for(const x in ST)delete ST[x];Object.assign(ST,JSON.parse(DEF));try{Object.assign(ST,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){}}ldST('fs');
-const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}},E=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),today=()=>new Date().toDateString();
+const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}try{if(window.APDB)APDB.pushSoon()}catch(e){}},E=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),today=()=>new Date().toDateString();
 Object.defineProperty(window,'pts',{get:()=>ST.pts,set:v=>{ST.pts=v;sv()}});
 let curW=0,BA=[{},{},{}],rf='Todas';
 const WA='https://wa.me/5516997279921?text='+encodeURIComponent('Oi Denis, vim pelo app Almeida Pro!'),wa=()=>`<a class="btn wa" href="${WA}" target="_blank" rel="noopener">💬 Falar com o Denis</a>`;
@@ -317,8 +319,8 @@ insUI();
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),EXB=EX.length;
 [0,1,2].forEach(i=>P[i].cat='_del');
 const curStreak=()=>{const l=(ST.ck||[]).slice(-1)[0];if(!l)return 0;const y=new Date();y.setDate(y.getDate()-1);return l==iso(new Date())||l==iso(y)?ST.streak:0};
-function savC(){if(!CU)return;ST.custom=P.slice(12).filter(p=>p.cat!='_del').map(p=>({t:p.t,cat:p.cat,e:p.e,a:p.a,b:p.b,min:p.min,v:p.v||'',img:p.img&&p.img.length<150000?p.img:'',items:p.ix.map(i=>EX[i])}));sv()}
-function rstC(){P.length=12;EX.length=EXB;W={s:0,g:0,p:0,t:0,pid:null};(ST.custom||[]).forEach(c=>{const ix=c.items.map(x=>EX.push(x)-1);mk(c.t,c.cat,c.e,c.a,c.b,c.min,ix);const p=P[P.length-1];if(c.img)p.img=c.img;if(c.v)p.v=c.v})}
+function savC(){if(!CU)return;ST.custom=P.slice(12).filter(p=>p.cat!='_del'&&!p._cloud).map(p=>({_pid:p._pid||null,t:p.t,cat:p.cat,e:p.e,a:p.a,b:p.b,min:p.min,v:p.v||'',img:p.img&&p.img.length<150000?p.img:'',items:p.ix.map(i=>EX[i])}));sv()}
+function rstC(){P.length=12;EX.length=EXB;W={s:0,g:0,p:0,t:0,pid:null};(ST.custom||[]).forEach(c=>{const ix=c.items.map(x=>EX.push(x)-1);mk(c.t,c.cat,c.e,c.a,c.b,c.min,ix);const p=P[P.length-1];if(c._pid)p._pid=c._pid;if(c.img)p.img=c.img;if(c.v)p.v=c.v})}
 function loadS(){S.length=0;(ST.students||[]).forEach(s=>S.push(s));ST.students=S}
 const _r0=render;render=function(){_r0();savC()};
 const _svp=svp;svp=function(){_svp();savC()};
@@ -379,4 +381,305 @@ function mergeExDB(){if(!window.EXDB)return;const seen=new Set(LIB.map(x=>nz(x.n
 function loadLib(){if(EXDBL)return;EXDBL=1;const s=document.createElement('script');s.src='exercicios.js';s.onload=()=>{try{mergeExDB()}catch(err){}if(typeof tab!=='undefined'&&(tab=='mt'||tab=='ia'))render()};s.onerror=()=>{EXDBL=0};document.head.appendChild(s)}
 const _mtF1=V.mt;V.mt=()=>{loadLib();return _mtF1()};
 const _iaF1=V.ia;V.ia=()=>{loadLib();return _iaF1()};
+</script><script>
+/* =====================================================================
+   Almeida Pro × Supabase — camada de integração (nuvem)
+   ---------------------------------------------------------------------
+   Regra de ouro: se não houver config, biblioteca ou internet, APDB.on()
+   é falso e TODAS as funções abaixo chamam as versões locais originais —
+   o app se comporta exatamente como antes (100% local/offline).
+   Com a nuvem ativa:
+   - login/cadastro usam o Supabase Auth (mesma tela: usuário + senha
+     viram o e-mail interno <usuario>@alunos.almeidapro.app);
+   - o objeto ST continua salvo no localStorage (cache offline) e é
+     espelhado em student_state a cada sv() (debounce), com download no
+     login — em conflito vale o updated_at mais novo;
+   - check-ins, treinos e pesos também gravam nas tabelas próprias
+     (checkins / workout_logs / weight_logs);
+   - a comunidade lê/grava em community_posts, post_likes, post_comments;
+   - alunos do treinador vivem em trainer_students (+ vínculo via
+     profiles.trainer_id), avaliações em assessments e os programas do
+     treinador em programs (alunos vinculados recebem automaticamente).
+   ===================================================================== */
+const APDB={
+  cl:null, posts:null, tsList:null, tProgs:null, evMine:null, rkHtml:'',
+  trainerName:null, prof:null, tcEx:null, _pt:null, _pgT:null, _sub:null,
+  _skipOffer:false,
+  init(){try{const c=window.AP_SUPABASE;if(c&&c.url&&c.anonKey&&window.supabase&&window.supabase.createClient)this.cl=window.supabase.createClient(c.url,c.anonKey)}catch(e){}},
+  on(){return !!this.cl},
+  em(u){return u+'@alunos.almeidapro.app'},
+  authErr(e){const m=(e&&e.message)||'';if(/already registered|already exists/i.test(m))return 'Esse usuário já existe.';if(/password/i.test(m))return 'A senha precisa ter ao menos 6 caracteres.';if(/invalid login/i.test(m))return 'Usuário ou senha incorretos.';return 'Não foi possível concluir. Verifique sua internet e tente de novo.'},
+  async rpc(fn,args){try{const r=await this.cl.rpc(fn,args||{});if(r.error)return null;return r.data}catch(e){return null}},
+  async loadTc(){const r=await this.rpc('trainer_code_exists');if(r!==null&&r!==undefined)this.tcEx=!!r},
+  async profile(id){try{const r=await this.cl.from('profiles').select('*').eq('id',id).limit(1);return (r.data&&r.data[0])||null}catch(e){return null}},
+  pushSoon(){if(!this.on()||!CU||!CU.id)return;clearTimeout(this._pt);this._pt=setTimeout(()=>this.pushState(),1200)},
+  async pushState(){if(!this.on()||!CU||!CU.id)return;try{
+    const data=JSON.parse(JSON.stringify(ST));
+    const r=await this.cl.from('student_state').upsert({user_id:CU.id,data:data,updated_at:new Date().toISOString()});
+    if(!r.error){try{localStorage.setItem(SK+'_ts',String(Date.now()))}catch(e){}
+      if(CU.role=='a'&&this._sub!==!!ST.sub){this._sub=!!ST.sub;this.cl.from('profiles').update({subscribed:!!ST.sub}).eq('id',CU.id).then(()=>{},()=>{})}}
+  }catch(e){}},
+  /* No login: acerta trial/assinatura pelo profiles e resolve o conflito
+     local × nuvem pelo updated_at mais novo. */
+  async syncLogin(x){try{
+    const prof=await this.profile(x.id);this.prof=prof;
+    const applyProf=()=>{if(prof&&x.role=='a'){if(prof.trial_started_at)ST.trial=new Date(prof.trial_started_at).getTime();if(prof.subscribed)ST.sub=1}};
+    if(prof){if(prof.name)x.n=prof.name;applyProf()}
+    const r=await this.cl.from('student_state').select('data,updated_at').eq('user_id',x.id).limit(1);
+    const row=r.data&&r.data[0];
+    const localTs=+localStorage.getItem(SK+'_ts')||0;
+    const hasLocal=JSON.stringify(ST)!==DEF;
+    if(row){
+      const ct=new Date(row.updated_at).getTime();
+      if(ct>localTs){try{localStorage.setItem(SK,JSON.stringify(row.data));localStorage.setItem(SK+'_ts',String(Date.now()))}catch(e){}ldST(SK);applyProf()}
+      else if(hasLocal)await this.pushState();
+    }else if(hasLocal){
+      if(this._skipOffer||localStorage.getItem(SK+'_noffer'))await this.pushState();
+      else if(confirm('Encontramos dados deste aparelho. Quer levá-los para a nuvem para usar em qualquer aparelho?'))await this.pushState();
+      else try{localStorage.setItem(SK+'_noffer','1')}catch(e){}
+    }
+  }catch(e){}},
+  /* ---------------- comunidade ---------------- */
+  async loadPosts(){if(!this.on()||!CU||this._pl)return;this._pl=true;try{
+    const r=await this.cl.from('community_posts').select('id,body,created_at,author_id').order('created_at',{ascending:false}).limit(50);
+    if(!r.data){this.posts=this.posts||[];return}const ps=r.data,ids=ps.map(p=>p.id);
+    const lk=await this.cl.from('post_likes').select('post_id,user_id').in('post_id',ids);
+    const cm=await this.cl.from('post_comments').select('post_id,body,author_id,created_at').in('post_id',ids).order('created_at',{ascending:true});
+    const pf=await this.cl.from('profiles').select('id,name');
+    const names={};(pf.data||[]).forEach(p=>names[p.id]=p.name);
+    const likes=lk.data||[],coms=cm.data||[];
+    this.posts=ps.map(p=>({cid:p.id,n:E(names[p.author_id]||'Aluno'),t:E(p.body),
+      l:likes.filter(x=>x.post_id==p.id).length,
+      me:likes.some(x=>x.post_id==p.id&&CU&&x.user_id==CU.id)?1:0,
+      c:coms.filter(x=>x.post_id==p.id).map(x=>E(names[x.author_id]||'Aluno')+': '+E(x.body)),
+      w:p.created_at.slice(8,10)+'/'+p.created_at.slice(5,7)}));
+  }catch(e){this.posts=this.posts||[]}finally{this._pl=false}},
+  async postToCloud(text){try{const r=await this.cl.from('community_posts').insert({author_id:CU.id,body:text}).select('id').single();return r.data?r.data.id:null}catch(e){return null}},
+  /* ---------------- treinador ---------------- */
+  async loadTrainer(){if(!this.on()||!CU)return;try{
+    const loc=(ST.students||[]).filter(s=>!s._tid);
+    for(const s of loc){try{const r=await this.cl.from('trainer_students').insert({trainer_id:CU.id,name:s.n,phone:s.tel||'',plan:s.pl||'Mensal',status:s.st||'Ativo',age:+s.age||null}).select('id').single();if(r.data)s._tid=r.data.id}catch(e){}}
+    const ts=await this.cl.from('trainer_students').select('*').eq('trainer_id',CU.id).order('created_at',{ascending:true});
+    const linked=await this.cl.from('profiles').select('id,name,username').eq('trainer_id',CU.id);
+    const list=[];
+    (ts.data||[]).forEach(r=>list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||'',kg:0,gc:0,freq:0,abs:0}));
+    (linked.data||[]).forEach(p=>{if(!list.some(s=>s._sid==p.id))list.push({id:list.length,_tid:null,_sid:p.id,n:p.name,tel:'',pl:'Mensal',st:'Ativo',age:'',kg:0,gc:0,freq:0,abs:0})});
+    for(const s of list){if(!s._sid)continue;
+      try{const sr=await this.cl.from('student_state').select('data').eq('user_id',s._sid).limit(1);
+        const sd=sr.data&&sr.data[0]&&sr.data[0].data;
+        if(sd){const ck=sd.ck||[],last=ck[ck.length-1];
+          if(last){s.abs=Math.max(0,Math.round((new Date(iso(new Date()))-new Date(last))/864e5));const ym=iso(new Date()).slice(0,7);s.freq=Math.min(100,Math.round(ck.filter(d=>String(d).startsWith(ym)).length/12*100))}
+          if(sd.wts&&sd.wts.length){s.kg=sd.wts[sd.wts.length-1].kg;s.gc=sd.wts[sd.wts.length-1].gc||0}}}catch(e){}
+      try{const ev=await this.cl.from('assessments').select('day,kg,body_fat,imc').eq('student_id',s._sid).order('day',{ascending:true});
+        if(ev.data&&ev.data.length){const arr=ev.data.map(e=>({d:String(e.day).slice(8,10)+'/'+String(e.day).slice(5,7),kg:+e.kg,gc:e.body_fat!=null?+e.body_fat:0}));ST.ev=ST.ev||{};ST.ev[s.n]=arr;const l=arr[arr.length-1];s.kg=l.kg;s.gc=l.gc}}catch(e){}
+    }
+    this.tsList=list;sv();
+  }catch(e){}},
+  /* ---------------- aluno ---------------- */
+  async loadStudent(){if(!this.on()||!CU)return;try{
+    const prof=this.prof&&this.prof.id==CU.id?this.prof:await this.profile(CU.id);this.prof=prof;
+    if(prof&&prof.trainer_id){const tp=await this.profile(prof.trainer_id);this.trainerName=tp?tp.name:null;
+      const pr=await this.cl.from('programs').select('*').eq('owner_id',prof.trainer_id).order('created_at',{ascending:true});
+      this.tProgs=pr.data||[]}
+    const ev=await this.cl.from('assessments').select('day,kg,body_fat,imc,notes').eq('student_id',CU.id).order('day',{ascending:false});
+    this.evMine=ev.data||[];
+  }catch(e){}},
+  /* ---------------- programas do treinador → nuvem ---------------- */
+  syncProgramsSoon(){if(!this.on()||!CU||CU.role!='t')return;clearTimeout(this._pgT);this._pgT=setTimeout(()=>this.syncPrograms(),2500)},
+  async syncPrograms(){if(!this.on()||!CU||CU.role!='t')return;try{
+    const list=ST.custom||[];
+    for(const c of list){const row={owner_id:CU.id,title:c.t,category:c.cat||'',emoji:c.e||'🎬',color_a:c.a||'#10B981',color_b:c.b||'#064E3B',minutes:c.min||30,video_url:c.v||'',image_url:c.img||'',items:c.items||[]};
+      if(c._pid){await this.cl.from('programs').update(row).eq('id',c._pid)}
+      else{const r=await this.cl.from('programs').insert(row).select('id').single();if(r.data){c._pid=r.data.id;const p=P.slice(12).find(q=>q.t==c.t&&!q._pid);if(p)p._pid=r.data.id}}}
+    const mine=await this.cl.from('programs').select('id').eq('owner_id',CU.id);
+    const keep=new Set(list.map(c=>c._pid).filter(Boolean));
+    for(const r of (mine.data||[]))if(!keep.has(r.id))await this.cl.from('programs').delete().eq('id',r.id);
+    sv();
+  }catch(e){}},
+  /* ---------------- ranking online ---------------- */
+  async loadRanking(){if(!this.on()||!CU)return;try{
+    const pf=await this.cl.from('profiles').select('id,name').eq('role','aluno');
+    if(!pf.data||!pf.data.length)return;const rows=[];
+    for(const p of pf.data){try{const st=await this.cl.from('student_state').select('data').eq('user_id',p.id).limit(1);
+      if(st.data&&st.data[0])rows.push([p.name.split(' ')[0],(st.data[0].data&&st.data[0].data.pts)||0,CU&&p.id==CU.id])}catch(e){}}
+    if(rows.length<2)return;
+    rows.sort((a,b)=>b[1]-a[1]);
+    this.rkHtml='<div class="card"><h3>Ranking online</h3>'+rows.map((r,i)=>`<div class="li"><b>${i+1}º</b><div>${E(r[0])}</div><span class="tag ${r[2]?'':'x'}">${N(r[1])} pts</span></div>`).join('')+'</div>';
+    if(tab=='prog')render();
+  }catch(e){}}
+};
+APDB.init();
+window.APDB=APDB;
+
+/* ================= autenticação (nuvem, mesma tela) ================= */
+const AP_signup=signup,AP_login=login,AP_logout=logout,AP_authUI=authUI;
+signup=async function(){
+  if(!APDB.on())return AP_signup();
+  const v=i=>($('#'+i)||{value:''}).value,err=m=>{$('#ae').textContent=m};
+  const n=v('an').trim(),u=v('au').trim().toLowerCase(),p=v('ap');
+  if(n.length<2)return err('Informe seu nome.');
+  if(!/^[a-z0-9._-]{3,20}$/.test(u))return err('Usuário: 3 a 20 letras minúsculas, números, ponto, hífen ou _.');
+  if(p.length<6)return err('A senha precisa ter ao menos 6 caracteres.');
+  if(p!==v('ap2'))return err('As senhas não conferem.');
+  let code='';
+  if(AR=='t'){code=v('ac');if(code.length<4)return err('O código de treinador precisa ter ao menos 4 caracteres.');
+    if(APDB.tcEx===null)await APDB.loadTc();
+    if(APDB.tcEx){const ok=await APDB.rpc('validar_codigo_treinador',{codigo:code});if(!ok)return err('Código de treinador incorreto.')}}
+  const loc=gU().find(x=>x.u==u);
+  const r=await APDB.cl.auth.signUp({email:APDB.em(u),password:p,options:{data:{username:u,name:n,role:AR=='t'?'treinador':'aluno'}}});
+  if(r.error||!r.data||!r.data.user)return err(APDB.authErr(r.error));
+  const x={u:u,n:n,role:AR,id:r.data.user.id};
+  if(AR=='t'&&!APDB.tcEx){await APDB.rpc('definir_codigo_treinador',{codigo:code});APDB.tcEx=true}
+  APDB._skipOffer=true;
+  if(loc&&localStorage.getItem('fs_u2_'+u)&&confirm('Encontramos sua conta neste aparelho. Quer levar seus dados para a nuvem?')){
+    ldST('fs_u2_'+u);CU=x;await APDB.pushState();begin(x);return}
+  ldST('fs_u2_'+u);for(const k in ST)delete ST[k];Object.assign(ST,JSON.parse(DEF));
+  if(AR=='a')Object.assign(ST,{pts:0,streak:0,last:'',day:1,trial:Date.now()});
+  CU=x;sv();await APDB.pushState();begin(x);
+};
+login=async function(){
+  if(!APDB.on())return AP_login();
+  const u=$('#au').value.trim().toLowerCase(),p=$('#ap').value,err=m=>{$('#ae').textContent=m},f=FL[u]||{c:0,t:0};
+  if(Date.now()<f.t)return err('Muitas tentativas. Aguarde alguns segundos.');
+  const fail=()=>{f.c++;if(f.c>=5){f.t=Date.now()+30000;f.c=0}FL[u]=f;return err('Usuário ou senha incorretos.')};
+  const r=await APDB.cl.auth.signInWithPassword({email:APDB.em(u),password:p});
+  if(r.error||!r.data||!r.data.user){
+    const loc=gU().find(y=>y.u==u);
+    if(loc&&await hsh(p,loc.salt)===loc.h){
+      if(loc.role!=AR)return err(loc.role=='a'?'Esta conta é de aluno. Toque em Voltar e escolha Aluno.':'Esta conta é de treinador. Toque em Voltar e escolha Treinador.');
+      if(confirm('Sua conta ainda é só deste aparelho. Quer levá-la para a nuvem? Assim você entra com ela em qualquer aparelho.')){
+        const r2=await APDB.cl.auth.signUp({email:APDB.em(u),password:p,options:{data:{username:u,name:loc.n,role:loc.role=='t'?'treinador':'aluno'}}});
+        if(r2.error||!r2.data||!r2.data.user)return err('Não foi possível migrar agora. Tente de novo.');
+        const x={u:u,n:loc.n,role:loc.role,id:r2.data.user.id};
+        APDB._skipOffer=true;ldST('fs_u2_'+u);CU=x;await APDB.pushState();begin(x);return}
+      return err('Usuário ou senha incorretos.')}
+    return fail()}
+  FL[u]={c:0,t:0};
+  const prof=await APDB.profile(r.data.user.id);APDB.prof=prof;
+  const role=prof?(prof.role=='treinador'?'t':'a'):AR;
+  if(AR&&role!=AR){try{await APDB.cl.auth.signOut()}catch(e){}return err(role=='a'?'Esta conta é de aluno. Toque em Voltar e escolha Aluno.':'Esta conta é de treinador. Toque em Voltar e escolha Treinador.')}
+  begin({u:u,n:prof?prof.name:u,role:role,id:r.data.user.id});
+};
+begin=async function(x){
+  CU=x;ldST('fs_u2_'+x.u);
+  try{localStorage.setItem(SESS,x.u)}catch(e){}
+  if(APDB.on()&&x.id)await APDB.syncLogin(x);
+  rstC();loadS();
+  $('#login').style.display='none';$('#lo').style.display='block';
+  role=x.role;tab=TABS[role][0][0];AR=null;trialUI();render();scrollTo(0,0);
+  if(APDB.on()&&x.id){
+    if(x.role=='t')APDB.loadTrainer().then(()=>{loadS();if(tab=='alu'||tab=='dash')render()});
+    else APDB.loadStudent().then(()=>{rstC();if(tab=='home'||tab=='prog'||tab=='perfil')render()});
+    APDB.loadRanking();
+  }
+};
+logout=function(){AP_logout();APDB.posts=null;APDB.tsList=null;APDB.tProgs=null;APDB.evMine=null;APDB.rkHtml='';APDB.trainerName=null;APDB.prof=null;if(APDB.on()){try{APDB.cl.auth.signOut()}catch(e){}}};
+authUI=function(m){AM=m||AM;const el=$('#auth');if(!AR){el.innerHTML='<h3 style="text-align:center">Quem é você?</h3><button class="btn big" style="margin:8px 0" onclick="pickR(\'a\')">Aluno</button><button class="btn o big" style="margin:0" onclick="pickR(\'t\')">Treinador</button>';return}
+const up=AM=='up',on=APDB.on(),t=on?APDB.tcEx===true:gU().some(x=>x.role=='t'),rt=AR=='t';
+el.innerHTML=`<h3 style="text-align:center">${rt?'Treinador':'Aluno'}</h3><div class="chips" style="justify-content:center"><button class="${up?'':'on'}" onclick="authUI('in')">Entrar</button><button class="${up?'on':''}" onclick="authUI('up')">Criar conta</button></div>`+(up?`<label>Nome</label><input id="an" autocomplete="name" maxlength="40">`:'')+`<label>Usuário</label><input id="au" autocapitalize="none" autocomplete="username" maxlength="20"><label>Senha</label><input id="ap" type="password" autocomplete="${up?'new-password':'current-password'}">`+(up?`<label>Confirmar senha</label><input id="ap2" type="password" autocomplete="new-password">`+(rt?`<label>${t?'Código de treinador':'Crie um código de treinador'}</label><input id="ac" type="password" autocomplete="off"><small>${t?'Peça o código ao treinador responsável.':(on?'Guarde este código: ele libera novos treinadores.':'Guarde este código: ele libera novos treinadores neste aparelho.')}</small>`:'<small style="margin-top:6px">Teste grátis por 7 dias. Depois, R$ 29,90/mês.</small>'):'')+`<small id="ae" style="color:var(--o);margin-top:8px"></small><button class="btn big" style="margin:8px 0" onclick="${up?'signup()':'login()'}">${up?'Criar conta':'Entrar'}</button><button class="btn ghost" style="width:100%" onclick="AR=null;authUI()">← Voltar</button>`;
+if(on&&APDB.tcEx===null)APDB.loadTc().then(()=>{if(AM=='up'&&AR=='t')authUI()})};
+
+/* ================= dual-write do histórico ================= */
+const AP_checkin=checkin,AP_finish=finish,AP_addW=addW;
+checkin=function(){const b=(ST.ck||[]).length;AP_checkin();
+  if((ST.ck||[]).length>b&&APDB.on()&&CU&&CU.id)APDB.cl.from('checkins').upsert({user_id:CU.id,day:iso(new Date()),xp:10}).then(()=>{},()=>{})};
+finish=function(){const hb=(ST.hist||[]).length,pb=(ST.posts||[]).length;AP_finish();
+  if(APDB.on()&&CU&&CU.id){const H=ST.hist||[];
+    if(H.length>hb){const h=H[H.length-1];APDB.cl.from('workout_logs').insert({user_id:CU.id,day:h.d,title:h.t||'',sets:h.sets||0,volume_kg:h.vol||0,minutes:h.min||0,xp:0}).then(()=>{},()=>{})}
+    if(ST.posts&&ST.posts.length>pb&&ST.posts[0]&&!ST.posts[0]._cid){const p=ST.posts[0];APDB.postToCloud(p.t).then(id=>{if(id){p._cid=id;sv()}})}}};
+addW=function(){const wb=(ST.wts||[]).length;AP_addW();const W2=ST.wts||[];
+  if(W2.length>wb&&APDB.on()&&CU&&CU.id){const w=W2[W2.length-1];APDB.cl.from('weight_logs').insert({user_id:CU.id,day:w.d,kg:w.kg,body_fat:w.gc||null}).then(()=>{},()=>{})}};
+
+/* ================= comunidade online ================= */
+const AP_com=V.com,AP_post=post,AP_lk=lk,AP_cm=cm;
+V.com=function(){
+  if(!(APDB.on()&&CU&&CU.id))return AP_com();
+  if(!APDB.posts)APDB.loadPosts().then(()=>{if(tab=='com')render()});
+  const list=APDB.posts||[];
+  return `<div class="card"><h3>Poste sua vitória</h3><textarea id="cp" rows="2" placeholder="Conte sua conquista de hoje"></textarea><button class="btn big" onclick="post()">Publicar vitória</button></div>`+
+  (APDB.posts?(list.map((p,i)=>`<div class="card"><b>${p.n}</b><small>${p.w||'hoje'}</small><p>${p.t}</p><button class="ck ${p.me?'on':''}" style="width:auto;padding:0 12px" onclick="lk(${i})">❤️ ${p.l}</button>${p.c.map(c=>`<small style="margin-top:6px">💬 ${c}</small>`).join('')}<div class="f2" style="grid-template-columns:1fr auto;margin-top:8px"><input id="c${i}" placeholder="Comentar…"><button class="btn" onclick="cm(${i})">Enviar</button></div></div>`).join('')||'<small style="margin-top:8px">Nenhuma publicação ainda. Poste sua primeira vitória!</small>')
+  :'<small style="margin-top:8px">Carregando a comunidade…</small>')};
+post=async function(){
+  if(!(APDB.on()&&CU&&CU.id))return AP_post();
+  const v=$('#cp').value.trim();if(!v)return toast('Escreva sua vitória');
+  const id=await APDB.postToCloud(v);
+  if(!id)return toast('Sem conexão no momento. Tente de novo.');
+  APDB.posts=APDB.posts||[];APDB.posts.unshift({cid:id,n:E(CU.n),t:E(v),l:0,c:[],me:0,w:'agora'});
+  toast('Vitória publicada!');render()};
+lk=async function(i){
+  if(!(APDB.on()&&CU&&CU.id&&APDB.posts))return AP_lk(i);
+  const p=APDB.posts[i];if(!p)return;
+  if(p.me){p.me=0;p.l=Math.max(0,p.l-1);render();try{await APDB.cl.from('post_likes').delete().eq('post_id',p.cid).eq('user_id',CU.id)}catch(e){}}
+  else{p.me=1;p.l++;render();try{await APDB.cl.from('post_likes').insert({post_id:p.cid,user_id:CU.id})}catch(e){}}};
+cm=async function(i){
+  if(!(APDB.on()&&CU&&CU.id&&APDB.posts))return AP_cm(i);
+  const el=$('#c'+i),v=(el&&el.value||'').trim();if(!v)return;const p=APDB.posts[i];if(!p)return;
+  try{const r=await APDB.cl.from('post_comments').insert({post_id:p.cid,author_id:CU.id,body:v});if(r.error)return toast('Sem conexão no momento.')}catch(e){return toast('Sem conexão no momento.')}
+  p.c.push(E(CU.n)+': '+E(v));render()};
+
+/* ================= treinador: alunos, avaliações, programas ================= */
+const AP_loadS=loadS,AP_addS2=addS2,AP_rmS=rmS,AP_tgs=tgs,AP_svE=svE,AP_savC=savC,AP_rstC=rstC;
+loadS=function(){if(APDB.on()&&CU&&CU.role=='t'&&APDB.tsList){S.length=0;APDB.tsList.forEach(s=>S.push(s));ST.students=S}else AP_loadS()};
+addS2=async function(){
+  if(!(APDB.on()&&CU&&CU.role=='t'))return AP_addS2();
+  const n=$('#sn').value.trim();if(!n)return toast('Informe o nome do aluno');
+  const r=await APDB.cl.from('trainer_students').insert({trainer_id:CU.id,name:n,phone:($('#sw').value||'').replace(/\D/g,''),plan:$('#sp').value,status:'Ativo'}).select('id').single();
+  if(r.error)return AP_addS2();
+  await APDB.loadTrainer();loadS();toast('Aluno adicionado');render()};
+rmS=async function(i){
+  if(!(APDB.on()&&CU&&CU.role=='t'))return AP_rmS(i);
+  const s=S[i];if(!s)return;if(!confirm('Remover este aluno?'))return;
+  if(s._tid){try{await APDB.cl.from('trainer_students').delete().eq('id',s._tid)}catch(e){}}
+  S.splice(i,1);S.forEach((x,k)=>x.id=k);if(APDB.tsList)APDB.tsList=S.slice();ST.students=S;sv();render()};
+tgs=function(i){AP_tgs(i);const s=S[i];if(s&&s._tid&&APDB.on())APDB.cl.from('trainer_students').update({status:s.st}).eq('id',s._tid).then(()=>{},()=>{})};
+svE=function(){AP_svE();const s=S[EV];
+  if(s&&s._sid&&APDB.on()&&CU){const kg=+$('#pe').value||0,gc=parseFloat(($('#gc').textContent||'').replace(',','.')),im=parseFloat(($('#imc').textContent||'').replace(',','.'));
+    if(kg&&!isNaN(gc))APDB.cl.from('assessments').insert({trainer_id:CU.id,student_id:s._sid,day:iso(new Date()),kg:kg,body_fat:gc,imc:isNaN(im)?null:im,notes:''}).then(()=>{},()=>{})}};
+savC=function(){AP_savC();APDB.syncProgramsSoon()};
+rstC=function(){AP_rstC();
+  if(APDB.on()&&APDB.tProgs&&CU&&CU.role=='a')APDB.tProgs.forEach(r=>{if(P.some(p=>p._pid==r.id))return;
+    const ix=(r.items||[]).map(x=>EX.push(x)-1);mk(r.title,r.category||C1,r.emoji||'🎬',r.color_a||'#10B981',r.color_b||'#064E3B',r.minutes||30,ix);
+    const p=P[P.length-1];p._cloud=1;p._pid=r.id;if(r.image_url)p.img=r.image_url;if(r.video_url)p.v=r.video_url})};
+/* vincular conta do aluno (treinador) */
+async function APLinkS(){const tid=$('#lkS').value,un=($('#lkU').value||'').trim().toLowerCase();
+  if(!un)return toast('Informe o usuário do aluno');
+  const r=await APDB.cl.from('profiles').select('id,name,role').eq('username',un).limit(1);
+  const p=r.data&&r.data[0];
+  if(!p||p.role!='aluno')return toast('Conta de aluno não encontrada com esse usuário.');
+  const u=await APDB.cl.from('trainer_students').update({student_id:p.id}).eq('id',tid);
+  if(u.error)return toast('Não foi possível vincular.');
+  toast('Aluno vinculado!');await APDB.loadTrainer();loadS();render()}
+const AP_alu=V.alu;
+V.alu=function(){let h=AP_alu();
+  if(APDB.on()&&CU&&CU.role=='t'){const un=S.filter(s=>s._tid&&!s._sid);
+    if(un.length)h+=`<div class="card"><h3>🔗 Vincular conta do aluno</h3><small>Cadastrou o aluno à mão? Vincule a conta que ele criou no app para acompanhar treinos, frequência e avaliações dele aqui.</small><label>Aluno cadastrado</label><select id="lkS">${un.map(s=>`<option value="${s._tid}">${E(s.n)}</option>`).join('')}</select><label>Usuário do aluno no app</label><input id="lkU" autocapitalize="none" placeholder="Ex.: maria.silva"><button class="btn big" style="margin:12px 0 0" onclick="APLinkS()">Vincular</button></div>`}
+  return h};
+/* aluno: vínculo com o treinador + minhas avaliações + ranking online */
+async function APLinkT(){const un=($('#lkT').value||'').trim().toLowerCase();
+  if(!un)return toast('Informe o usuário do treinador');
+  const r=await APDB.cl.from('profiles').select('id,name,role').eq('username',un).limit(1);
+  const p=r.data&&r.data[0];
+  if(!p||p.role!='treinador')return toast('Treinador não encontrado com esse usuário.');
+  const u=await APDB.cl.from('profiles').update({trainer_id:p.id}).eq('id',CU.id);
+  if(u.error)return toast('Não foi possível vincular.');
+  APDB.trainerName=p.name;toast('Treinador vinculado!');
+  APDB.loadStudent().then(()=>{rstC();render()})}
+const AP_pfV=V.perfil;
+V.perfil=function(){let h=AP_pfV();
+  if(APDB.on()&&CU&&CU.role=='a')h+=`<div class="card"><h3>Meu treinador</h3>${APDB.trainerName?`<small>Você está vinculado a <b>${E(APDB.trainerName)}</b>. Os treinos que ele criar chegam para você.</small>`:`<small>Vincule sua conta ao seu treinador para receber os treinos dele aqui no app.</small><label>Usuário do treinador no app</label><input id="lkT" autocapitalize="none" placeholder="Ex.: denis"><button class="btn big" style="margin:12px 0 0" onclick="APLinkT()">Vincular treinador</button>`}</div>`;
+  return h};
+const AP_progV=V.prog;
+V.prog=function(){let h=AP_progV();
+  if(APDB.on()&&CU&&CU.role=='a'&&APDB.evMine&&APDB.evMine.length)
+    h+=`<div class="card"><h3>Minhas avaliações</h3>${APDB.evMine.map(e=>`<div class="li"><div>${String(e.day).slice(8,10)}/${String(e.day).slice(5,7)}/${String(e.day).slice(0,4)}</div><div>${e.kg} kg</div>${e.body_fat!=null?`<span class="tag">${e.body_fat}% gordura</span>`:''}</div>`).join('')}</div>`;
+  if(APDB.rkHtml)h+=APDB.rkHtml;
+  return h};
+
+/* ================= sessão salva + voltar online ================= */
+if(APDB.on()){APDB.loadTc();
+  (async()=>{try{const r=await APDB.cl.auth.getSession();
+    if(r.data&&r.data.session){const u=r.data.session.user,prof=await APDB.profile(u.id);
+      if(prof)begin({u:prof.username,n:prof.name,role:prof.role=='treinador'?'t':'a',id:u.id})}}catch(e){}})()}
+addEventListener('online',()=>APDB.pushState());
+
 </script></body></html>
