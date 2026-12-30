@@ -657,10 +657,25 @@ addS2=async function(){
   const r=await APDB.cl.from('trainer_students').insert({trainer_id:CU.id,name:n,phone:($('#sw').value||'').replace(/\D/g,''),plan:$('#sp').value,status:'Ativo'}).select('id').single();
   if(r.error)return AP_addS2();
   await APDB.loadTrainer();loadS();toast('Aluno adicionado');render()};
+/* Remoção de aluno na nuvem (correção pré-lançamento, 30/12):
+   a lista do painel é montada de trainer_students + profiles com
+   trainer_id do treinador — apagar só a linha de trainer_students fazia
+   o aluno VOLTAR no refresh, e o erro do supabase-js ({error}, sem
+   exceção) era engolido, então o app fingia que tinha removido.
+   Agora: aluno com conta sai pela RPC remover_aluno_do_treinador
+   (security definer no banco — patch 04), que apaga a linha e limpa o
+   trainer_id; aluno manual sai pelo delete conferido em
+   trainer_students. Qualquer falha → aviso e NADA sai da lista local. */
 rmS=async function(i){
   if(!(APDB.on()&&CU&&CU.role=='t'))return AP_rmS(i);
   const s=S[i];if(!s)return;if(!confirm('Remover este aluno?'))return;
-  if(s._tid){try{await APDB.cl.from('trainer_students').delete().eq('id',s._tid)}catch(e){}}
+  let ok=false;
+  try{
+    if(s._sid){ok=(await APDB.rpc('remover_aluno_do_treinador',{sid:s._sid}))===true}
+    else if(s._tid){const r=await APDB.cl.from('trainer_students').delete().eq('id',s._tid).select('id');ok=!r.error&&(r.data||[]).length>0}
+    else ok=true;
+  }catch(e){ok=false}
+  if(!ok)return toast('Não foi possível remover na nuvem. Verifique a conexão e tente de novo.');
   S.splice(i,1);S.forEach((x,k)=>x.id=k);if(APDB.tsList)APDB.tsList=S.slice();ST.students=S;sv();render()};
 tgs=function(i){AP_tgs(i);const s=S[i];if(s&&s._tid&&APDB.on())APDB.cl.from('trainer_students').update({status:s.st}).eq('id',s._tid).then(()=>{},()=>{})};
 const AP_chPlan=chPlan;
