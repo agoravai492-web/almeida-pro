@@ -482,13 +482,52 @@ const APDB={
   /* ---------------- treinador ---------------- */
   loadTrainer(){if(!this.on()||!CU)return Promise.resolve();if(this._ltP)return this._ltP;const p=this._loadTrainer();this._ltP=p;const f=()=>{if(this._ltP===p)this._ltP=null};p.then(f,f);return p},
   async _loadTrainer(){try{
-    const loc=(ST.students||[]).filter(s=>!s._tid);
-    for(const s of loc){try{const r=await this.cl.from('trainer_students').insert({trainer_id:CU.id,name:s.n,phone:s.tel||'',plan:s.pl||'Mensal',status:s.st||'Ativo',age:+s.age||null}).select('id').single();if(r.data)s._tid=r.data.id}catch(e){}}
+    /* Espelho ST.students -> trainer_students, IDEMPOTENTE (correção
+       30/12 — alunos duplicados): a versão anterior filtrava !s._tid e
+       inseria uma linha nova a cada sincronização. Como a ficha do
+       aluno vinculado via profiles vive com _tid nulo por design, cada
+       refresh (login, 60s, visibilitychange) criava OUTRA linha com
+       student_id NULL para o mesmo aluno, e ela não deduplicava contra
+       o profile (_sid nulo), inflando o painel sem parar. Agora:
+       - ficha com _sid (aluno com conta): NUNCA insere — a linha dela
+         é do banco/vínculo; o painel a monta via profiles;
+       - ficha manual com _tid: ATUALIZA a mesma linha (nunca insere);
+       - ficha manual sem _tid: adota a linha NULL equivalente
+         (mesmo nome+telefone) se existir; senão insere UMA vez, grava
+         o _tid no ST e persiste (sv) na hora;
+       - erro 23505 (índice único trainer_id+student_id) = já existe
+         = sucesso silencioso, nunca falha. */
+    const pre=await this.cl.from('trainer_students').select('*').eq('trainer_id',CU.id).order('created_at',{ascending:true});
+    const rows=(pre.data||[]).slice(),byTid={},claimedNull={};
+    rows.forEach(r=>{byTid[r.id]=r});
+    let dirty=false;
+    for(const s of (ST.students||[])){
+      if(s._sid)continue;
+      try{
+        if(s._tid){const r=byTid[s._tid];
+          if(r){const upd={name:s.n,phone:s.tel||'',plan:s.pl||'Mensal',status:s.st||'Ativo',age:+s.age||null};
+            if(r.name!=upd.name||(r.phone||'')!=upd.phone||(r.plan||'Mensal')!=upd.plan||(r.status||'Ativo')!=upd.status||(r.age||null)!=upd.age)
+              await this.cl.from('trainer_students').update(upd).eq('id',s._tid)}
+          continue}
+        const key=(s.n||'')+'|'+(s.tel||'');
+        const ex=rows.find(r=>!r.student_id&&!claimedNull[r.id]&&((r.name||'')+'|'+(r.phone||''))==key);
+        if(ex){claimedNull[ex.id]=1;s._tid=ex.id;dirty=true;continue}
+        const r=await this.cl.from('trainer_students').insert({trainer_id:CU.id,name:s.n,phone:s.tel||'',plan:s.pl||'Mensal',status:s.st||'Ativo',age:+s.age||null}).select('id').single();
+        if(r.data){s._tid=r.data.id;rows.push({id:r.data.id,trainer_id:CU.id,student_id:null,name:s.n,phone:s.tel||'',plan:s.pl||'Mensal',status:s.st||'Ativo',age:+s.age||null});byTid[r.data.id]=rows[rows.length-1];claimedNull[r.data.id]=1;dirty=true}
+      }catch(e){}
+    }
+    if(dirty)sv();
     const ts=await this.cl.from('trainer_students').select('*').eq('trainer_id',CU.id).order('created_at',{ascending:true});
     const linked=await this.cl.from('profiles').select('id,name,username').eq('trainer_id',CU.id);
-    const list=[];
-    (ts.data||[]).forEach(r=>list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||'',kg:0,gc:0,freq:0,abs:0}));
-    (linked.data||[]).forEach(p=>{if(!list.some(s=>s._sid==p.id))list.push({id:list.length,_tid:null,_sid:p.id,n:p.name,tel:'',pl:'Mensal',st:'Ativo',age:'',kg:0,gc:0,freq:0,abs:0})});
+    /* Deduplicação da lista final: por _tid, por _sid e, para fichas
+       sem conta (student_id NULL), por nome+telefone — duplicada no
+       banco ou no ST local nunca vira dois alunos no painel. */
+    const list=[],seenTid={},seenSid={},seenMan={};
+    (ts.data||[]).forEach(r=>{if(seenTid[r.id])return;if(r.student_id&&seenSid[r.student_id])return;
+      if(!r.student_id){const k=(r.name||'')+'|'+(r.phone||'');if(seenMan[k])return;seenMan[k]=1}
+      seenTid[r.id]=1;if(r.student_id)seenSid[r.student_id]=1;
+      list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||'',kg:0,gc:0,freq:0,abs:0})});
+    (linked.data||[]).forEach(p=>{if(seenSid[p.id])return;seenSid[p.id]=1;list.push({id:list.length,_tid:null,_sid:p.id,n:p.name,tel:'',pl:'Mensal',st:'Ativo',age:'',kg:0,gc:0,freq:0,abs:0})});
     for(const s of list){if(!s._sid)continue;
       try{const sr=await this.cl.from('student_state').select('data').eq('user_id',s._sid).limit(1);
         const sd=sr.data&&sr.data[0]&&sr.data[0].data;
@@ -654,8 +693,13 @@ loadS=function(){if(APDB.on()&&CU&&CU.role=='t'&&APDB.tsList){S.length=0;APDB.ts
 addS2=async function(){
   if(!(APDB.on()&&CU&&CU.role=='t'))return AP_addS2();
   const n=$('#sn').value.trim();if(!n)return toast('Informe o nome do aluno');
-  const r=await APDB.cl.from('trainer_students').insert({trainer_id:CU.id,name:n,phone:($('#sw').value||'').replace(/\D/g,''),plan:$('#sp').value,status:'Ativo'}).select('id').single();
-  if(r.error)return AP_addS2();
+  const ph=($('#sw').value||'').replace(/\D/g,'');
+  /* Idempotente: ficha manual com mesmo nome+telefone já existente
+     não é inserida de novo (toque duplo/retry não duplica). */
+  try{const ex=await APDB.cl.from('trainer_students').select('id,student_id').eq('trainer_id',CU.id).eq('name',n).eq('phone',ph);
+    if((ex.data||[]).some(r=>!r.student_id)){toast('Esse aluno já está na sua lista');await APDB.loadTrainer();loadS();render();return}}catch(e){}
+  const r=await APDB.cl.from('trainer_students').insert({trainer_id:CU.id,name:n,phone:ph,plan:$('#sp').value,status:'Ativo'}).select('id').single();
+  if(r.error&&String(r.error.code||'')!='23505')return AP_addS2();
   await APDB.loadTrainer();loadS();toast('Aluno adicionado');render()};
 /* Remoção de aluno na nuvem (correção pré-lançamento, 30/12):
    a lista do painel é montada de trainer_students + profiles com
@@ -694,8 +738,16 @@ async function APLinkS(){const tid=$('#lkS').value,un=($('#lkU').value||'').trim
   const r=await APDB.cl.from('profiles').select('id,name,role').eq('username',un).limit(1);
   const p=r.data&&r.data[0];
   if(!p||p.role!='aluno')return toast('Conta de aluno não encontrada com esse usuário.');
+  /* Idempotente com o índice único (trainer_id, student_id): se o
+     aluno já tem ficha vinculada, funde removendo a ficha manual;
+     23505 no update recebe o mesmo tratamento (já existe = sucesso). */
+  const ex=await APDB.cl.from('trainer_students').select('id').eq('trainer_id',CU.id).eq('student_id',p.id);
+  if(ex.data&&ex.data.length){await APDB.cl.from('trainer_students').delete().eq('id',tid);
+    toast('Aluno vinculado!');await APDB.loadTrainer();loadS();render();return}
   const u=await APDB.cl.from('trainer_students').update({student_id:p.id}).eq('id',tid);
-  if(u.error)return toast('Não foi possível vincular.');
+  if(u.error){if(String(u.error.code||'')=='23505'){await APDB.cl.from('trainer_students').delete().eq('id',tid);
+      toast('Aluno vinculado!');await APDB.loadTrainer();loadS();render();return}
+    return toast('Não foi possível vincular.')}
   toast('Aluno vinculado!');await APDB.loadTrainer();loadS();render()}
 const AP_alu=V.alu;
 V.alu=function(){let h=AP_alu();
