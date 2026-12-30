@@ -480,7 +480,8 @@ const APDB={
   }catch(e){this.posts=this.posts||[]}finally{this._pl=false}},
   async postToCloud(text){try{const r=await this.cl.from('community_posts').insert({author_id:CU.id,body:text}).select('id').single();return r.data?r.data.id:null}catch(e){return null}},
   /* ---------------- treinador ---------------- */
-  async loadTrainer(){if(!this.on()||!CU)return;try{
+  loadTrainer(){if(!this.on()||!CU)return Promise.resolve();if(this._ltP)return this._ltP;const p=this._loadTrainer();this._ltP=p;const f=()=>{if(this._ltP===p)this._ltP=null};p.then(f,f);return p},
+  async _loadTrainer(){try{
     const loc=(ST.students||[]).filter(s=>!s._tid);
     for(const s of loc){try{const r=await this.cl.from('trainer_students').insert({trainer_id:CU.id,name:s.n,phone:s.tel||'',plan:s.pl||'Mensal',status:s.st||'Ativo',age:+s.age||null}).select('id').single();if(r.data)s._tid=r.data.id}catch(e){}}
     const ts=await this.cl.from('trainer_students').select('*').eq('trainer_id',CU.id).order('created_at',{ascending:true});
@@ -497,8 +498,14 @@ const APDB={
       try{const ev=await this.cl.from('assessments').select('day,kg,body_fat,imc').eq('student_id',s._sid).order('day',{ascending:true});
         if(ev.data&&ev.data.length){const arr=ev.data.map(e=>({d:String(e.day).slice(8,10)+'/'+String(e.day).slice(5,7),kg:+e.kg,gc:e.body_fat!=null?+e.body_fat:0}));ST.ev=ST.ev||{};ST.ev[s.n]=arr;const l=arr[arr.length-1];s.kg=l.kg;s.gc=l.gc}}catch(e){}
     }
-    this.tsList=list;sv();
+    this.tsList=list;ST.students=list;sv();
   }catch(e){}},
+  /* Atualização em tempo real do painel: busca a lista de alunos na
+     nuvem (fonte da verdade) e re-renderiza Painel/Alunos. É chamado
+     ao abrir essas abas, ao voltar o foco para o app e a cada 60s —
+     aluno que se cadastra aparece na hora, sem sair/entrar e sem
+     limpar cache. A flag _ltSelf evita laço com o render. */
+  async refreshTrainer(){if(!this.on()||!CU||!CU.id||CU.role!='t')return;await this.loadTrainer();loadS();if(tab=='dash'||tab=='alu'){this._ltSelf=true;render()}},
   /* ---------------- aluno ---------------- */
   async loadStudent(){if(!this.on()||!CU)return;try{
     const prof=this.prof&&this.prof.id==CU.id?this.prof:await this.profile(CU.id);this.prof=prof;
@@ -717,8 +724,12 @@ addEventListener('online',()=>APDB.pushState());
    2) uma falha passageira de rede no login deixa tsList vazio.
    Correções: aviso visível quando o treinador está numa sessão que não
    é a da nuvem, e nova tentativa automática do loadTrainer ao renderizar
-   o Painel/Alunos com sessão de nuvem válida. */
-APDB._ltTry=0;
+   o Painel/Alunos com sessão de nuvem válida.
+   Diagnóstico (30/12): aluno novo NÃO aparecia sem sair/entrar — o
+   retry acima só rodava com tsList vazio (null); depois do primeiro
+   login a lista ficava congelada. Correção: TODA abertura do Painel ou
+   da aba Alunos busca a lista na nuvem (refreshTrainer), com reforço
+   ao voltar o foco ao app e a cada 60s com o painel aberto. */
 const AP_dashFix=V.dash;
 V.dash=function(){let h=AP_dashFix();
   if(CU&&CU.role=='t'&&!CU.id)h=`<div class="card" style="border:2px solid var(--o)"><h3>⚠️ Você entrou com a conta deste aparelho</h3><small>Esta sessão é a conta antiga, salva só neste celular — ela não enxerga os alunos da nuvem. Toque em <b>Sair</b> e entre de novo com o seu usuário e senha da conta online (a mesma do cadastro no site). Se o app perguntar se quer levar a conta para a nuvem, aceite.</small></div>`+h;
@@ -726,6 +737,14 @@ V.dash=function(){let h=AP_dashFix();
   return h};
 const AP_renderFix=render;
 render=function(){AP_renderFix();
-  try{if(APDB.on()&&CU&&CU.id&&CU.role=='t'&&!APDB.tsList&&(tab=='dash'||tab=='alu')&&Date.now()-APDB._ltTry>20000){APDB._ltTry=Date.now();APDB.loadTrainer().then(()=>{if(APDB.tsList&&APDB.tsList.length){loadS();render()}else if(tab=='dash')AP_renderFix()})}}catch(e){}};
+  try{if(APDB._ltSelf){APDB._ltSelf=false}
+  else if(APDB.on()&&CU&&CU.id&&CU.role=='t'&&(tab=='dash'||tab=='alu'))APDB.refreshTrainer()}catch(e){}};
+setInterval(()=>{try{if(!document.hidden&&(tab=='dash'||tab=='alu'))APDB.refreshTrainer()}catch(e){}},60000);
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&(tab=='dash'||tab=='alu'))APDB.refreshTrainer()}catch(e){}});
+/* Versão nova publicada com o app aberto: quando o service worker novo
+   assume, recarrega uma vez para o aparelho não ficar preso na versão
+   velha (era parte do "preciso limpar o cache para atualizar"). */
+if('serviceWorker' in navigator){const _hadCtl=!!navigator.serviceWorker.controller;let _swR=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_hadCtl&&!_swR){_swR=true;location.reload()}})}
 
 </script></body></html>
