@@ -26,7 +26,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;margin:0}h1{font-size:36px;line-height:1}h2{font-size:22px;margin:22px 0 10px}h3{font-size:18px;margin:0 0 8px}
 small{color:var(--m);display:block;font-weight:400}
 #hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:10px;padding:8px 14px;background:#121E2E;border-bottom:1px solid var(--ln)}
-#hd img{width:40px;height:40px;border-radius:9px}#hd b{font:700 21px 'Barlow Condensed',sans-serif;flex:1}
+#hd img{height:60px;width:auto;border-radius:10px}#hd b{font:700 21px 'Barlow Condensed',sans-serif;flex:1}
 .seg{display:flex;background:var(--bg);border-radius:20px;padding:3px}.seg button{border:0;background:0;color:var(--m);padding:6px 12px;border-radius:17px;font:600 13px Barlow,sans-serif}.seg .on{background:var(--g);color:#04120C}
 #main{padding:14px 14px 96px;max-width:900px;margin:auto}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#121E2E;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
@@ -82,7 +82,7 @@ summary.ex{list-style:none;cursor:pointer}summary::-webkit-details-marker{displa
 </style><script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head><body>
-<div id="login"><img src="logo.jpg" alt="Almeida Pro"><p>Treinos, progresso e consultoria em um só lugar.</p><div id="auth" style="width:min(300px,80vw)"></div></div>
+<div id="login"><img src="logo.jpg" alt="Almeida Pro"><p>Treinos, progresso e consultoria em um só lugar.</p><div id="auth" style="width:min(300px,80vw)"></div><p style="font-size:12px;margin-top:14px">Treinador responsável: Denis Santos de Almeida · CREF 195683-G/SP</p></div>
 <header id="hd"><img src="logo.jpg" alt="Almeida Pro"><b>Almeida Pro</b><div class="seg"><button id="ra" class="on" onclick="setRole('a')">Aluno</button><button id="rt" onclick="setRole('t')">Treinador</button></div></header>
 <main id="main"></main><nav id="nav"></nav><div id="wk"></div><div id="tm"><span>Descanso</span><b id="tmv">0:00</b><button onclick="adj(-15)">−15s</button><button onclick="adj(15)">+15s</button><button onclick="skip()">Pular</button></div><div id="toast"></div>
 <script>
@@ -766,7 +766,7 @@ async function APLinkT(){const un=($('#lkT').value||'').trim().toLowerCase();
   APDB.loadStudent().then(()=>{rstC();render()})}
 const AP_pfV=V.perfil;
 V.perfil=function(){let h=AP_pfV();
-  if(APDB.on()&&CU&&CU.role=='a')h+=`<div class="card"><h3>Meu treinador</h3>${APDB.trainerName?`<small>Você está vinculado a <b>${E(APDB.trainerName)}</b>. Os treinos que ele criar chegam para você.</small>`:`<small>Vincule sua conta ao seu treinador para receber os treinos dele aqui no app.</small><label>Usuário do treinador no app</label><input id="lkT" autocapitalize="none" placeholder="Ex.: denis"><button class="btn big" style="margin:12px 0 0" onclick="APLinkT()">Vincular treinador</button>`}</div>`;
+  if(APDB.on()&&CU&&CU.role=='a')h+=`<div class="card"><h3>Meu treinador</h3>${APDB.trainerName?`<small>Você está vinculado a <b>${E(APDB.trainerName)}</b>. Os treinos que ele criar chegam para você.</small><small style="display:block;margin-top:2px">CREF 195683-G/SP</small>`:`<small>Vincule sua conta ao seu treinador para receber os treinos dele aqui no app.</small><label>Usuário do treinador no app</label><input id="lkT" autocapitalize="none" placeholder="Ex.: denis"><button class="btn big" style="margin:12px 0 0" onclick="APLinkT()">Vincular treinador</button>`}</div>`;
   return h};
 const AP_progV=V.prog;
 V.prog=function(){let h=AP_progV();
