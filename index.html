@@ -734,25 +734,40 @@ addS2=async function(){
   if(r.error&&String(r.error.code||'')!='23505')return AP_addS2();
   await APDB.loadTrainer();loadS();toast('Aluno adicionado');render()};
 /* Remoção de aluno na nuvem (correção pré-lançamento, 30/12; reforço
-   vinculo-remocao no mesmo dia):
+   vinculo-remocao no mesmo dia; REESCRITA remover-direto no mesmo dia):
    a lista do painel é montada de trainer_students + profiles com
    trainer_id do treinador — apagar só a linha de trainer_students fazia
    o aluno VOLTAR no refresh, e o erro do supabase-js ({error}, sem
    exceção) era engolido, então o app fingia que tinha removido.
-   Agora TUDO sai pela RPC remover_aluno_do_treinador (security definer
-   no banco — patches 04/06), que recebe _sid E _tid da ficha: apaga as
-   linhas do treinador onde id = _tid OU student_id = _sid (e as
-   linhas-espelho com student_id NULL do mesmo aluno), zera o
-   profiles.trainer_id e retorna true se o aluno era do treinador por
-   qualquer via (profile, linha com student_id ou linha pelo id).
-   Qualquer falha → aviso e NADA sai da lista local. */
+   A versão seguinte apostou TUDO na RPC remover_aluno_do_treinador
+   (patches 04/06) devolvendo estritamente `true` — e no aparelho real
+   a chamada não devolve true para o aluno que vem SÓ de profiles
+   (ficha _tid nulo, sem linha nenhuma em trainer_students): APDB.rpc
+   engole qualquer erro virando null, o toast aparecia e nada era
+   removido. Os testes modelavam a RPC pelo texto SQL (que devolve
+   true), por isso não reproduziam a falha.
+   AGORA a remoção é DIRETA e conferida, sem depender de RPC:
+     1) delete em trainer_students das linhas do aluno (por _tid e
+        por student_id) — a policy tstudents_own já libera o dono;
+     2) com _sid, apaga também as linhas-espelho legadas
+        (student_id NULL, mesmo nome+telefone da ficha);
+     3) update em profiles set trainer_id = null where id = _sid,
+        com .select('id') conferindo que a linha foi mesmo afetada —
+        isso exige a policy profiles_trainer_unlink do patch
+        backend/07-remocao-direta.sql (a profiles_update original só
+        deixa editar o PRÓPRIO perfil: sem o patch, o update afeta
+        0 linhas em silêncio e a remoção falha com o toast).
+   Qualquer erro ou linha não afetada → aviso e NADA sai da lista. */
 rmS=async function(i){
   if(!(APDB.on()&&CU&&CU.role=='t'))return AP_rmS(i);
   const s=S[i];if(!s)return;if(!confirm('Remover este aluno?'))return;
-  let ok=false;
+  let ok=true;
   try{
-    if(s._sid||s._tid){ok=(await APDB.rpc('remover_aluno_do_treinador',{sid:s._sid||null,tid:s._tid||null}))===true}
-    else ok=true;
+    if(s._tid){const d=await APDB.cl.from('trainer_students').delete().eq('trainer_id',CU.id).eq('id',s._tid);if(d.error)ok=false}
+    if(ok&&s._sid){const d=await APDB.cl.from('trainer_students').delete().eq('trainer_id',CU.id).eq('student_id',s._sid);if(d.error)ok=false}
+    if(ok&&s._sid){const d=await APDB.cl.from('trainer_students').delete().eq('trainer_id',CU.id).is('student_id',null).eq('name',s.n||'').eq('phone',s.tel||'');if(d.error)ok=false}
+    if(ok&&s._sid){const u=await APDB.cl.from('profiles').update({trainer_id:null}).eq('id',s._sid).select('id');
+      if(u.error||!u.data||!u.data.length)ok=false}
   }catch(e){ok=false}
   if(!ok)return toast('Não foi possível remover na nuvem. Verifique a conexão e tente de novo.');
   S.splice(i,1);S.forEach((x,k)=>x.id=k);if(APDB.tsList)APDB.tsList=S.slice();ST.students=S;sv();render()};
