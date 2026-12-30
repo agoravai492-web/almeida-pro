@@ -142,7 +142,7 @@ function pub(){const t=$('#lt').value.trim();if(!t)return toast('Informe o títu
 function calc(){const g=i=>+$('#'+i).value||0,m=$('#sx').value=='m',s=g('d1')+g('d2')+g('d3'),a=g('id'),h=g('alt')/100;if(!$('#imc'))return;$('#imc').textContent=h?(g('pe')/(h*h)).toFixed(1).replace('.',','):'–';const d=m?1.10938-.0008267*s+.0000016*s*s-.0002574*a:1.0994921-.0009929*s+.0000023*s*s-.0001392*a;$('#gc').textContent=((4.95/d-4.5)*100).toFixed(1).replace('.',',')+'%'}
 function lnk(){const l='https://pay.almeidapro.app/assinar/'+$('#pl').value.toLowerCase().replace(/\s/g,'-')+'?ref='+Math.random().toString(36).slice(2,8);$('#lk').value=l;try{navigator.clipboard.writeText(l);toast('Link copiado')}catch(e){toast('Link gerado')}}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-let ST={pts:0,streak:0,last:'',day:1,trial:0,sub:0,r6:0,r18:0,off:{},posts:[],ck:[],hist:[],wts:[],meals:[],md:'',goal:0,custom:[],students:[],ev:{},plans:{Mensal:29.9,Trimestral:79.9,Anual:239.9}};
+let ST={pts:0,streak:0,last:'',day:1,trial:0,sub:0,r6:0,r18:0,off:{},posts:[],ck:[],hist:[],wts:[],meals:[],md:'',goal:0,custom:[],students:[],ev:{},anamnese:null,plans:{Mensal:29.9,Trimestral:79.9,Anual:239.9}};
 const DEF=JSON.stringify(ST);let SK='fs';function ldST(k){SK=k;for(const x in ST)delete ST[x];Object.assign(ST,JSON.parse(DEF));try{Object.assign(ST,JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){}try{migratePlans()}catch(e){}}ldST('fs');
 const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}try{if(window.APDB)APDB.pushSoon()}catch(e){}},E=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),today=()=>new Date().toDateString();
 /* Planos e valores: ST.plans guarda o valor TOTAL de cada plano e
@@ -298,7 +298,7 @@ const evs=s=>(s.k0?[3,2,1,0].map(k=>({d:['10/08','07/09','05/10','02/11'][3-k],k
 const sg=n=>(n>0?'+':'')+n.toFixed(1).replace('.',',');
 const evh=()=>{const s=S[EV],h=evs(s);if(!h.length)return '<small>Nenhuma avaliação ainda. Preencha o formulário e salve.</small>';const f=h[0],l=h[h.length-1],dk=l.kg-f.kg,dg=l.gc-f.gc;
 return `<div class="g2"><div class="card stat" style="margin:0"><b>${sg(dk)} kg</b>peso desde a 1ª avaliação</div><div class="card stat" style="margin:0"><b>${sg(dg)}%</b>gordura desde a 1ª</div></div>${h.length>1?`<div class="g2" style="margin-top:10px"><div class="card" style="margin:0"><small>Peso (kg)</small>${spark(h.map(x=>x.kg),'#10B981')}</div><div class="card" style="margin:0"><small>Gordura (%)</small>${spark(h.map(x=>x.gc),'#F97316')}</div></div>`:''}<div style="margin-top:10px">${h.slice().reverse().map(x=>`<div class="li"><div>${x.d}</div><div>${x.kg} kg</div><span class="tag">${x.gc}%</span></div>`).join('')}</div><small style="margin-top:8px">Massa magra atual ≈ ${(l.kg*(1-l.gc/100)).toFixed(1).replace('.',',')} kg · massa gorda ≈ ${(l.kg*l.gc/100).toFixed(1).replace('.',',')} kg</small><a class="btn" style="margin-top:10px" target="_blank" rel="noopener" href="${wl(s,'segue sua avaliação: '+l.kg+' kg e '+l.gc+'% de gordura. Evolução: '+sg(dk)+' kg desde o início.')}">💬 Enviar resultado ao aluno</a>`};
-const evCard=()=>`<div class="card"><h3>Avaliação física</h3><label>Aluno</label><select id="ea" onchange="evSel(this.selectedIndex)">${S.map((s,i)=>`<option ${i==EV?'selected':''}>${s.n}</option>`).join('')}</select><div class="f2"><div><label>Sexo</label><select id="sx" onchange="calc()"><option value="m">Masculino</option><option value="f">Feminino</option></select></div><div><label>Idade</label><input id="id" type="number" value="${S[EV].age||''}" oninput="calc()"></div><div><label>Peso (kg)</label><input id="pe" type="number" value="" oninput="calc()"></div><div><label>Altura (cm)</label><input id="alt" type="number" value="172" oninput="calc()"></div><div><label>Dobra peitoral/tríceps (mm)</label><input id="d1" type="number" value="12" oninput="calc()"></div><div><label>Dobra abdominal/supra (mm)</label><input id="d2" type="number" value="20" oninput="calc()"></div></div><label>Dobra coxa (mm)</label><input id="d3" type="number" value="16" oninput="calc()"><div class="g2" style="margin-top:12px"><div class="card stat"><b id="imc">–</b>IMC<small id="cl"></small></div><div class="card stat"><b id="gc">–</b>% de gordura</div></div><button class="btn big" style="margin:0 0 4px" onclick="svE()">Salvar avaliação</button></div><div class="card"><h3>Histórico · ${S[EV].n}</h3><div id="evh">${evh()}</div></div>`;
+const evCard=()=>{const fa=(S[EV]&&S[EV].ana)||null;return `<div class="card"><h3>Avaliação física</h3><label>Aluno</label><select id="ea" onchange="evSel(this.selectedIndex)">${S.map((s,i)=>`<option ${i==EV?'selected':''}>${s.n}</option>`).join('')}</select><div class="f2"><div><label>Sexo</label><select id="sx" onchange="calc()"><option value="m"${fa&&fa.sexo=='m'?' selected':''}>Masculino</option><option value="f"${fa&&fa.sexo=='f'?' selected':''}>Feminino</option></select></div><div><label>Idade</label><input id="id" type="number" value="${fa?fa.idade:(S[EV].age||'')}" oninput="calc()"></div><div><label>Peso (kg)</label><input id="pe" type="number" value="${fa?fa.peso:''}" oninput="calc()"></div><div><label>Altura (cm)</label><input id="alt" type="number" value="${fa?fa.altura:172}" oninput="calc()"></div><div><label>Dobra peitoral/tríceps (mm)</label><input id="d1" type="number" value="12" oninput="calc()"></div><div><label>Dobra abdominal/supra (mm)</label><input id="d2" type="number" value="20" oninput="calc()"></div></div><label>Dobra coxa (mm)</label><input id="d3" type="number" value="16" oninput="calc()"><div class="g2" style="margin-top:12px"><div class="card stat"><b id="imc">–</b>IMC<small id="cl"></small></div><div class="card stat"><b id="gc">–</b>% de gordura</div></div><button class="btn big" style="margin:0 0 4px" onclick="svE()">Salvar avaliação</button></div><div class="card"><h3>Histórico · ${S[EV].n}</h3><div id="evh">${evh()}</div></div>`};
 function evSel(i){EV=i;render()}
 function svE(){const s=S[EV],kg=+$('#pe').value||0,gc=parseFloat($('#gc').textContent.replace(',','.'));if(!kg||isNaN(gc))return toast('Preencha o peso e as dobras');const d=new Date(),e={d:String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'),kg,gc:+gc.toFixed(1)};ST.ev=ST.ev||{};(ST.ev[s.n]=ST.ev[s.n]||[]).push(e);s.kg=kg;s.gc=e.gc;sv();toast('Avaliação salva');$('#evh').innerHTML=evh()}
 calc=function(){const g=i=>+$('#'+i).value||0,m=$('#sx').value=='m',s=g('d1')+g('d2')+g('d3'),a=g('id'),h=g('alt')/100;if(!$('#imc'))return;const im=h?g('pe')/(h*h):0;$('#imc').textContent=h?im.toFixed(1).replace('.',','):'–';const d=m?1.10938-.0008267*s+.0000016*s*s-.0002574*a:1.0994921-.0009929*s+.0000023*s*s-.0001392*a;$('#gc').textContent=s>0&&a>0?((4.95/d-4.5)*100).toFixed(1).replace('.',',')+'%':'–';$('#cl').textContent=!im?'':im<18.5?'Abaixo do peso':im<25?'Peso normal':im<30?'Sobrepeso':'Obesidade'};
@@ -311,7 +311,7 @@ async function hsh(p,salt){const k=await crypto.subtle.importKey('raw',new TextE
 function authUI(m){AM=m||AM;const up=AM=='up',t=gU().some(x=>x.role=='t');$('#auth').innerHTML=`<h3 style="text-align:center">${up?'Criar conta':'Entrar'}</h3>`+(up?`<div class="chips" style="justify-content:center"><button class="${AR=='a'?'on':''}" onclick="AR='a';authUI()">Sou aluno</button><button class="${AR=='t'?'on':''}" onclick="AR='t';authUI()">Sou treinador</button></div><label>Nome</label><input id="an" autocomplete="name" maxlength="40">`:'')+`<label>Usu\u00e1rio</label><input id="au" autocapitalize="none" autocomplete="username" maxlength="20"><label>Senha</label><input id="ap" type="password" autocomplete="${up?'new-password':'current-password'}">`+(up?`<label>Confirmar senha</label><input id="ap2" type="password" autocomplete="new-password">`+(AR=='t'?`<label>${t?'C\u00f3digo de treinador':'Crie um c\u00f3digo de treinador'}</label><input id="ac" type="password" autocomplete="off"><small>${t?'Pe\u00e7a o c\u00f3digo ao treinador respons\u00e1vel.':'Guarde este c\u00f3digo: ele libera novos treinadores neste aparelho.'}</small>`:''):'')+`<small id="ae" style="color:var(--o);margin-top:8px"></small><button class="btn big" style="margin:8px 0" onclick="${up?'signup()':'login()'}">${up?'Criar conta':'Entrar'}</button><button class="btn ghost" style="width:100%" onclick="authUI('${up?'in':'up'}')">${up?'J\u00e1 tenho conta':'Criar conta'}</button>`}
 async function signup(){const v=i=>($('#'+i)||{value:''}).value,err=m=>{$('#ae').textContent=m},n=v('an').trim(),u=v('au').trim().toLowerCase(),p=v('ap');if(!sec())return err('Abra o app por um endere\u00e7o seguro (https).');if(n.length<2)return err('Informe seu nome.');if(!/^[a-z0-9._-]{3,20}$/.test(u))return err('Usu\u00e1rio: 3 a 20 letras min\u00fasculas, n\u00fameros, ponto, h\u00edfen ou _.');if(p.length<6)return err('A senha precisa ter ao menos 6 caracteres.');if(p!==v('ap2'))return err('As senhas n\u00e3o conferem.');const us=gU();if(us.some(x=>x.u==u))return err('Esse usu\u00e1rio j\u00e1 existe.');
 if(AR=='t'){const c=v('ac');if(c.length<4)return err('O c\u00f3digo de treinador precisa ter ao menos 4 caracteres.');const ch=await hsh(c,'tcode');if(us.some(x=>x.role=='t')){if(ch!==localStorage.getItem('fs_tcode2'))return err('C\u00f3digo de treinador incorreto.')}else{try{localStorage.setItem('fs_tcode2',ch)}catch(e){return err('N\u00e3o foi poss\u00edvel salvar. Verifique se o navegador permite armazenamento.')}}}
-const salt=b64(crypto.getRandomValues(new Uint8Array(16))),x={u,n,role:AR,salt,h:await hsh(p,salt),at:Date.now()};us.push(x);if(!sU(us))return err('N\u00e3o foi poss\u00edvel salvar a conta. Verifique se o navegador permite armazenamento.');ldST('fs_u2_'+u);if(AR=='a')Object.assign(ST,{pts:0,streak:0,last:'',day:1,trial:Date.now()});sv();begin(x)}
+const salt=b64(crypto.getRandomValues(new Uint8Array(16))),x={u,n,role:AR,salt,h:await hsh(p,salt),at:Date.now()};us.push(x);if(!sU(us))return err('N\u00e3o foi poss\u00edvel salvar a conta. Verifique se o navegador permite armazenamento.');ldST('fs_u2_'+u);if(AR=='a')Object.assign(ST,{pts:0,streak:0,last:'',day:1,trial:Date.now()});sv();if(AR=='a')ANA_NEW=1;begin(x)}
 async function login(){const u=$('#au').value.trim().toLowerCase(),p=$('#ap').value,err=m=>{$('#ae').textContent=m},f=FL[u]||{c:0,t:0};if(Date.now()<f.t)return err('Muitas tentativas. Aguarde alguns segundos.');if(!sec())return err('Abra o app por um endere\u00e7o seguro (https).');const x=gU().find(y=>y.u==u),ok=x&&await hsh(p,x.salt)===x.h;if(!ok){f.c++;if(f.c>=5){f.t=Date.now()+30000;f.c=0}FL[u]=f;return err('Usu\u00e1rio ou senha incorretos.')}FL[u]={c:0,t:0};ldST('fs_u2_'+u);begin(x)}
 function begin(x){CU=x;try{localStorage.setItem(SESS,x.u)}catch(e){}$('#login').style.display='none';$('#hd .seg').style.display='none';$('#lo').style.display='block';role=x.role;tab=TABS[role][0][0];trialUI();render();scrollTo(0,0)}
 function logout(){try{localStorage.removeItem(SESS)}catch(e){}closeW();CU=null;ldST('fs');$('#login').style.display='flex';$('#lo').style.display='none';$('#hd .seg').style.display='flex';trialUI();authUI('in')}
@@ -383,7 +383,7 @@ let SQ2='',SF2='Todos';
 const planOpts=cur=>{const ks=['Mensal','Trimestral','Anual'];if(cur&&ks.indexOf(cur)<0)ks.push(cur);return ks.map(k=>`<option${k==cur?' selected':''}>${k}</option>`).join('')};
 function chPlan(i,pl){if(!S[i])return;S[i].pl=pl;ST.students=S;sv();render()}
 function savePlans(){const v=id=>{const el=$('#'+id);return el?+el.value||0:0},m=v('pvM'),t=v('pvT'),a=v('pvA');if(m<=0||t<=0||a<=0)return toast('Informe os três valores dos planos');ST.plans={Mensal:m,Trimestral:t,Anual:a};ST.plansVer=2;syncPL();sv();toast('Valores dos planos salvos');render()}
-const slist2=()=>{const r=S.filter(s=>(SF2=='Todos'||s.st==SF2)&&nz(s.n).includes(nz(SQ2.trim())));return r.length?r.map(s=>{const e=evs(s),l=e[e.length-1];return `<details class="li" style="display:block"><summary style="display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none"><div style="flex:1">${E(s.n)}<small>${s.pl}</small></div><span class="tag ${s.st=='Ativo'?'':'x'}">${s.st}</span></summary><div style="padding:10px 0 4px"><small>${l?l.kg+' kg \u00b7 '+l.gc+'% de gordura (\u00faltima avalia\u00e7\u00e3o)':'Sem avalia\u00e7\u00e3o ainda'}</small><label>Plano</label><select onchange="chPlan(${s.id},this.value)">${planOpts(s.pl)}</select><div class="g2" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="${wl(s,'tudo bem? Aqui \u00e9 o treinador, do Almeida Pro.')}">\ud83d\udcac WhatsApp</a><button class="btn ghost" onclick="tgs(${s.id})">${s.st=='Ativo'?'Marcar inadimplente':'Marcar como ativo'}</button></div><button class="btn ghost" style="margin-top:8px;width:100%" onclick="rmS(${s.id})">Remover aluno</button></div></details>`}).join(''):'<small>Nenhum aluno cadastrado ainda.</small>'};
+const slist2=()=>{const r=S.filter(s=>(SF2=='Todos'||s.st==SF2)&&nz(s.n).includes(nz(SQ2.trim())));return r.length?r.map(s=>{const e=evs(s),l=e[e.length-1];return `<details class="li" style="display:block"><summary style="display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none"><div style="flex:1">${E(s.n)}<small>${s.pl}</small></div><span class="tag ${s.st=='Ativo'?'':'x'}">${s.st}</span></summary><div style="padding:10px 0 4px"><small>${l?l.kg+' kg \u00b7 '+l.gc+'% de gordura (\u00faltima avalia\u00e7\u00e3o)':'Sem avalia\u00e7\u00e3o ainda'}</small>${typeof fcCardT=='function'?fcCardT(s):''}<label>Plano</label><select onchange="chPlan(${s.id},this.value)">${planOpts(s.pl)}</select><div class="g2" style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="${wl(s,'tudo bem? Aqui \u00e9 o treinador, do Almeida Pro.')}">\ud83d\udcac WhatsApp</a><button class="btn ghost" onclick="tgs(${s.id})">${s.st=='Ativo'?'Marcar inadimplente':'Marcar como ativo'}</button></div><button class="btn ghost" style="margin-top:8px;width:100%" onclick="rmS(${s.id})">Remover aluno</button></div></details>`}).join(''):'<small>Nenhum aluno cadastrado ainda.</small>'};
 const sl2=()=>{$('#sl2').innerHTML=slist2()};
 function addS2(){const n=$('#sn').value.trim();if(!n)return toast('Informe o nome do aluno');S.push({id:S.length,n,tel:($('#sw').value||'').replace(/\D/g,''),pl:$('#sp').value,st:'Ativo',age:''});ST.students=S;sv();toast('Aluno adicionado');render()}
 function rmS(i){if(!confirm('Remover este aluno?'))return;S.splice(i,1);S.forEach((s,k)=>s.id=k);ST.students=S;sv();render()}
@@ -436,6 +436,11 @@ const APDB={
   async rpc(fn,args){try{const r=await this.cl.rpc(fn,args||{});if(r.error)return null;return r.data}catch(e){return null}},
   async loadTc(){const r=await this.rpc('trainer_code_exists');if(r!==null&&r!==undefined)this.tcEx=!!r},
   async profile(id){try{const r=await this.cl.from('profiles').select('*').eq('id',id).limit(1);return (r.data&&r.data[0])||null}catch(e){return null}},
+  /* Ficha de entrada (anamnese): grava em profiles.anamnese (patch 05).
+     Se a coluna ainda não existir no banco, o update devolve erro e o
+     app segue com o espelho em student_state (ST.anamnese) e tenta de
+     novo no próximo salvamento — nunca quebra. */
+  async saveAnamnese(rec){if(!this.on()||!CU||!CU.id)return false;try{const r=await this.cl.from('profiles').update({anamnese:rec}).eq('id',CU.id);if(r.error)return false;this.prof=this.prof||{};this.prof.anamnese=rec;return true}catch(e){return false}},
   pushSoon(){if(!this.on()||!CU||!CU.id)return;clearTimeout(this._pt);this._pt=setTimeout(()=>this.pushState(),1200)},
   async pushState(){if(!this.on()||!CU||!CU.id)return;try{
     const data=JSON.parse(JSON.stringify(ST));
@@ -518,16 +523,19 @@ const APDB={
     }
     if(dirty)sv();
     const ts=await this.cl.from('trainer_students').select('*').eq('trainer_id',CU.id).order('created_at',{ascending:true});
-    const linked=await this.cl.from('profiles').select('id,name,username').eq('trainer_id',CU.id);
+    const anaBySid={};
+    let linked=await this.cl.from('profiles').select('id,name,username,anamnese').eq('trainer_id',CU.id);
+    if(linked.error)linked=await this.cl.from('profiles').select('id,name,username').eq('trainer_id',CU.id);
     /* Deduplicação da lista final: por _tid, por _sid e, para fichas
        sem conta (student_id NULL), por nome+telefone — duplicada no
        banco ou no ST local nunca vira dois alunos no painel. */
+    (linked.data||[]).forEach(p=>{if(p.anamnese)anaBySid[p.id]=p.anamnese});
     const list=[],seenTid={},seenSid={},seenMan={};
     (ts.data||[]).forEach(r=>{if(seenTid[r.id])return;if(r.student_id&&seenSid[r.student_id])return;
       if(!r.student_id){const k=(r.name||'')+'|'+(r.phone||'');if(seenMan[k])return;seenMan[k]=1}
       seenTid[r.id]=1;if(r.student_id)seenSid[r.student_id]=1;
-      list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||'',kg:0,gc:0,freq:0,abs:0})});
-    (linked.data||[]).forEach(p=>{if(seenSid[p.id])return;seenSid[p.id]=1;list.push({id:list.length,_tid:null,_sid:p.id,n:p.name,tel:'',pl:'Mensal',st:'Ativo',age:'',kg:0,gc:0,freq:0,abs:0})});
+      const faT=r.student_id?(anaBySid[r.student_id]||null):null;list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||(faT?faT.idade||'':''),kg:faT?(+faT.peso||0):0,gc:0,freq:0,abs:0,ana:faT})});
+    (linked.data||[]).forEach(p=>{if(seenSid[p.id])return;seenSid[p.id]=1;const fa=p.anamnese||null;list.push({id:list.length,_tid:null,_sid:p.id,n:p.name,tel:'',pl:'Mensal',st:'Ativo',age:fa?(fa.idade||''):'' ,kg:fa?(+fa.peso||0):0,gc:0,freq:0,abs:0,ana:fa})});
     for(const s of list){if(!s._sid)continue;
       try{const sr=await this.cl.from('student_state').select('data').eq('user_id',s._sid).limit(1);
         const sd=sr.data&&sr.data[0]&&sr.data[0].data;
@@ -548,6 +556,7 @@ const APDB={
   /* ---------------- aluno ---------------- */
   async loadStudent(){if(!this.on()||!CU)return;try{
     const prof=this.prof&&this.prof.id==CU.id?this.prof:await this.profile(CU.id);this.prof=prof;
+    if(prof&&prof.anamnese&&!ST.anamnese){ST.anamnese=prof.anamnese;sv()}
     if(prof&&prof.trainer_id){const tp=await this.profile(prof.trainer_id);this.trainerName=tp?tp.name:null;
       const pr=await this.cl.from('programs').select('*').eq('owner_id',prof.trainer_id).order('created_at',{ascending:true});
       this.tProgs=pr.data||[]}
@@ -602,10 +611,10 @@ signup=async function(){
   if(AR=='t'&&!APDB.tcEx){await APDB.rpc('definir_codigo_treinador',{codigo:code});APDB.tcEx=true}
   APDB._skipOffer=true;
   if(loc&&localStorage.getItem('fs_u2_'+u)&&confirm('Encontramos sua conta neste aparelho. Quer levar seus dados para a nuvem?')){
-    ldST('fs_u2_'+u);CU=x;await APDB.pushState();begin(x);return}
+    ldST('fs_u2_'+u);CU=x;await APDB.pushState();if(AR=='a')ANA_NEW=1;begin(x);return}
   ldST('fs_u2_'+u);for(const k in ST)delete ST[k];Object.assign(ST,JSON.parse(DEF));
   if(AR=='a')Object.assign(ST,{pts:0,streak:0,last:'',day:1,trial:Date.now()});
-  CU=x;sv();await APDB.pushState();begin(x);
+  CU=x;sv();await APDB.pushState();if(AR=='a')ANA_NEW=1;begin(x);
 };
 login=async function(){
   if(!APDB.on())return AP_login();
@@ -637,6 +646,7 @@ begin=async function(x){
   rstC();loadS();
   $('#login').style.display='none';$('#lo').style.display='block';
   role=x.role;tab=TABS[role][0][0];AR=null;trialUI();render();scrollTo(0,0);
+  if(x.role=='a'&&typeof ANA_NEW!='undefined'&&ANA_NEW){ANA_NEW=0;fcInit();tab='ficha';render();scrollTo(0,0)}
   if(APDB.on()&&x.id){
     if(x.role=='t')APDB.loadTrainer().then(()=>{loadS();if(tab=='alu'||tab=='dash')render()});
     else APDB.loadStudent().then(()=>{rstC();if(tab=='home'||tab=='prog'||tab=='perfil')render()});
@@ -774,6 +784,76 @@ V.prog=function(){let h=AP_progV();
     h+=`<div class="card"><h3>Minhas avaliações</h3>${APDB.evMine.map(e=>`<div class="li"><div>${String(e.day).slice(8,10)}/${String(e.day).slice(5,7)}/${String(e.day).slice(0,4)}</div><div>${e.kg} kg</div>${e.body_fat!=null?`<span class="tag">${e.body_fat}% gordura</span>`:''}</div>`).join('')}</div>`;
   if(APDB.rkHtml)h+=APDB.rkHtml;
   return h};
+
+/* ================= ficha de entrada (anamnese) do aluno =================
+   Aprovada pelo Denis em 30/12/2026: logo após o cadastro o aluno
+   preenche uma ficha rápida (idade, sexo, peso, altura, cintura
+   opcional, objetivo, limitações de saúde e observação livre). O app
+   calcula IMC (classificação OMS) e gordura corporal ESTIMADA pela
+   fórmula de Deurenberg — sempre rotulada "estimativa".
+   Persistência: ST.anamnese (espelho em student_state) + a coluna
+   profiles.anamnese (patch backend/05-ficha-aluno.sql), que é como o
+   treinador enxerga a ficha (ele não lê o student_state dos alunos).
+   Sem a coluna no banco, o salvamento na nuvem falha em silêncio e o
+   app segue com o espelho local. Aluno antigo sem ficha vê o cartão
+   "Complete sua ficha de entrada" na home e no perfil. */
+let ANA_NEW=0,FCF=null;
+const ANA_OBJ=['Emagrecer','Ganhar massa','Condicionamento e saúde'];
+const ANA_LIM=['Joelho','Coluna','Ombro','Cirurgia, pino ou placa','Pressão alta','Nenhuma'];
+const fcIMC=f=>{if(!f||!(+f.peso)||!(+f.altura))return 0;const h=+f.altura/100;return +f.peso/(h*h)};
+const fcClass=v=>!v?'':v<18.5?'Abaixo do peso':v<25?'Peso normal':v<30?'Sobrepeso':v<35?'Obesidade grau I':v<40?'Obesidade grau II':'Obesidade grau III';
+const fcGord=f=>{const im=fcIMC(f);if(!im||!(+f.idade))return null;const g=1.20*im+0.23*(+f.idade)-10.8*(f.sexo=='f'?0:1)-5.4;return Math.max(2,Math.min(70,g))};
+const fcFmt=v=>v==null||!isFinite(v)?'–':(+v).toFixed(1).replace('.',',');
+const fcGet=()=>{if(ST.anamnese&&+ST.anamnese.peso)return ST.anamnese;if(APDB.prof&&APDB.prof.anamnese)return APDB.prof.anamnese;return ST.anamnese||null};
+function fcInit(){const f=fcGet()||{};FCF={idade:f.idade||'',sexo:f.sexo=='f'?'f':'m',peso:f.peso||'',altura:f.altura||'',cintura:f.cintura||'',objetivo:f.objetivo||ANA_OBJ[0],lim:(f.lim||[]).slice(),obs:f.obs||''};
+  if(!FCF.peso){const w=ST.wts||[];if(w.length)FCF.peso=w[w.length-1].kg}}
+function fcOpen(){fcInit();tab='ficha';render();scrollTo(0,0)}
+function fcSync(){if(!FCF)return;const g=i=>{const e=$('#'+i);return e?e.value:''};FCF.idade=g('faIdade');FCF.peso=g('faPeso');FCF.altura=g('faAltura');FCF.cintura=g('faCintura');FCF.obs=g('faObs')}
+function fcSexo(s){fcSync();FCF.sexo=s;render()}
+function fcObj(o){fcSync();FCF.objetivo=o;render()}
+function fcLim(l){fcSync();if(l=='Nenhuma')FCF.lim=FCF.lim.includes('Nenhuma')?[]:['Nenhuma'];
+  else{FCF.lim=FCF.lim.filter(x=>x!='Nenhuma');FCF.lim=FCF.lim.includes(l)?FCF.lim.filter(x=>x!=l):FCF.lim.concat(l)}render()}
+const fcPrevHTML=f=>{const im=fcIMC(f);if(!im)return '';const g=fcGord(f);return `<div class="g2"><div class="card stat" style="margin:0"><b>${fcFmt(im)}</b>seu IMC<small>${fcClass(im)}</small></div><div class="card stat" style="margin:0"><b>${g==null?'–':fcFmt(g)+'%'}</b>gordura corporal<small>estimativa (fórmula de Deurenberg)</small></div></div>`};
+function fcPrev(){const el=$('#faPrev');if(!el)return;const g=i=>{const e=$('#'+i);return e?parseFloat(String(e.value).replace(',','.'))||0:0};el.innerHTML=fcPrevHTML({peso:g('faPeso'),altura:g('faAltura'),idade:g('faIdade'),sexo:FCF?FCF.sexo:'m'})}
+async function fcSave(){fcSync();const f=FCF||{};
+  const num=v=>parseFloat(String(v==null?'':v).replace(',','.'));
+  const idade=parseInt(f.idade,10),peso=num(f.peso),altura=num(f.altura),cin=num(f.cintura);
+  if(!(idade>=5&&idade<=110))return toast('Informe sua idade');
+  if(!(peso>=25&&peso<=400))return toast('Informe um peso válido (kg)');
+  if(!(altura>=100&&altura<=230))return toast('Informe uma altura válida (cm)');
+  const rec={idade:idade,peso:peso,altura:altura,cintura:isNaN(cin)?null:cin,sexo:f.sexo=='f'?'f':'m',objetivo:f.objetivo||ANA_OBJ[0],lim:(f.lim||[]).slice(),obs:(f.obs||'').trim(),at:new Date().toISOString()};
+  ST.anamnese=rec;sv();
+  if(APDB.on()&&CU&&CU.id)await APDB.saveAnamnese(rec);
+  toast('Ficha salva! Obrigado 💪');tab='perfil';render();scrollTo(0,0)}
+V.ficha=()=>{if(!FCF)fcInit();const f=FCF;
+  return `<div class="card"><h3>📋 Ficha de entrada</h3><small>Rapidinho (menos de 1 minuto): com esses dados seu treinador monta o treino certo para você e o app calcula seu IMC.</small>
+  <div class="f2"><div><label>Idade (anos)</label><input id="faIdade" type="number" inputmode="numeric" value="${f.idade}" oninput="fcPrev()"></div>
+  <div><label>Sexo</label><div class="chips"><button class="${f.sexo=='m'?'on':''}" onclick="fcSexo('m')">Masculino</button><button class="${f.sexo=='f'?'on':''}" onclick="fcSexo('f')">Feminino</button></div></div>
+  <div><label>Peso (kg)</label><input id="faPeso" type="number" step="0.1" inputmode="decimal" value="${f.peso}" oninput="fcPrev()"></div>
+  <div><label>Altura (cm)</label><input id="faAltura" type="number" inputmode="numeric" value="${f.altura}" oninput="fcPrev()"></div></div>
+  <label>Cintura (cm) — opcional</label><input id="faCintura" type="number" inputmode="numeric" value="${f.cintura}">
+  <label>Seu objetivo</label><div class="chips" style="flex-wrap:wrap">${ANA_OBJ.map(o=>`<button class="${f.objetivo==o?'on':''}" onclick="fcObj('${o}')">${o}</button>`).join('')}</div>
+  <label>Limitações de saúde (toque nas que tiver)</label><div class="chips" style="flex-wrap:wrap">${ANA_LIM.map(l=>`<button class="${f.lim.includes(l)?'on':''}" onclick="fcLim('${l}')">${l}</button>`).join('')}</div>
+  <label>Observações</label><textarea id="faObs" rows="3" placeholder="Tem algo mais que seu treinador precisa saber? Ex.: osso quebrado, pino, lesão...">${E(f.obs||'')}</textarea>
+  <div id="faPrev" style="margin-top:12px">${fcPrevHTML({peso:parseFloat(String(f.peso).replace(',','.'))||0,altura:parseFloat(String(f.altura).replace(',','.'))||0,idade:parseInt(f.idade,10)||0,sexo:f.sexo})}</div>
+  <button class="btn big" style="margin-top:12px" onclick="fcSave()">Salvar minha ficha</button>
+  <button class="btn ghost" style="width:100%;margin-top:8px" onclick="tab='perfil';render();scrollTo(0,0)">Voltar</button></div>`};
+/* cartão/ficha no perfil do aluno */
+const AP_pfFicha=V.perfil;
+V.perfil=function(){let h=AP_pfFicha();
+  if(CU&&CU.role=='a'){const f=fcGet();
+    if(f){const im=fcIMC(f),g=fcGord(f);
+      h+=`<div class="card"><h3>📋 Minha ficha</h3><div class="g2"><div class="card stat" style="margin:0"><b>${fcFmt(im)}</b>IMC<small>${fcClass(im)}</small></div><div class="card stat" style="margin:0"><b>${g==null?'–':fcFmt(g)+'%'}</b>gordura corporal<small>estimativa (fórmula)</small></div></div><small style="margin-top:8px">Objetivo: <b>${E(f.objetivo||'—')}</b> · ${f.peso} kg · ${f.altura} cm${f.cintura?' · cintura '+f.cintura+' cm':''} · ${f.sexo=='f'?'Feminino':'Masculino'} · ${f.idade} anos</small>${f.lim&&f.lim.length?`<small>Limitações: ${f.lim.map(x=>E(x)).join(', ')}</small>`:''}${f.obs?`<small>Obs.: ${E(f.obs)}</small>`:''}<button class="btn" style="margin-top:10px" onclick="fcOpen()">Editar minha ficha</button></div>`}
+    else h+=`<div class="card" style="border:2px solid #10B981"><h3>📋 Complete sua ficha de entrada</h3><small>Faltam seus dados de entrada (idade, peso, altura, objetivo e limitações) para o treinador montar seu treino certo. Leva menos de 1 minuto.</small><button class="btn big" style="margin-top:10px" onclick="fcOpen()">Preencher minha ficha</button></div>`}
+  return h};
+/* cartão na home do aluno antigo sem ficha */
+const AP_homeFicha=V.home;
+V.home=function(){const h=AP_homeFicha();
+  if(CU&&CU.role=='a'&&!fcGet())return `<div class="card" style="border:2px solid #10B981"><h3>📋 Complete sua ficha de entrada</h3><small>Faltam seus dados de entrada (idade, peso, altura, objetivo e limitações) para o treinador montar seu treino certo. Leva menos de 1 minuto.</small><button class="btn big" style="margin-top:10px" onclick="fcOpen()">Preencher minha ficha</button></div>`+h;
+  return h};
+/* ficha do aluno no cartão do painel do treinador */
+const fcCardT=s=>{const f=s.ana;if(!f)return '';const im=fcIMC(f),g=fcGord(f);
+  return `<div style="margin-top:8px"><small><b>📋 Ficha de entrada</b></small><small>${f.sexo=='f'?'Feminino':'Masculino'} · ${f.idade} anos · ${f.peso} kg · ${f.altura} cm${f.cintura?' · cintura '+f.cintura+' cm':''}</small><small>IMC ${fcFmt(im)} (${fcClass(im)})${g!=null?' · gordura estimada '+fcFmt(g)+'%':''}</small><small>Objetivo: ${E(f.objetivo||'—')}</small>${f.lim&&f.lim.length?`<small>Limitações: ${f.lim.map(x=>E(x)).join(', ')}</small>`:''}${f.obs?`<small>Obs.: ${E(f.obs)}</small>`:''}</div>`};
 
 /* ================= sessão salva + voltar online ================= */
 if(APDB.on()){APDB.loadTc();
