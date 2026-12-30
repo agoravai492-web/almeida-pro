@@ -142,7 +142,7 @@ const DEF=JSON.stringify(ST);let SK='fs';function ldST(k){SK=k;for(const x in ST
 const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(ST))}catch(e){}try{if(window.APDB)APDB.pushSoon()}catch(e){}},E=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),today=()=>new Date().toDateString();
 Object.defineProperty(window,'pts',{get:()=>ST.pts,set:v=>{ST.pts=v;sv()}});
 let curW=0,BA=[{},{},{}],rf='Todas';
-const WA='https://wa.me/5516997279921?text='+encodeURIComponent('Oi Denis, vim pelo app Almeida Pro!'),wa=()=>`<a class="btn wa" href="${WA}" target="_blank" rel="noopener">💬 Falar com o Denis</a>`;
+const WA=(window.WHATSAPP_GRUPO_ALUNOS||'https://chat.whatsapp.com/HNlTlCE7ALy8kpzRoPHqrt?s=cl&p=a&iam=2'),wa=()=>`<a class="btn wa" href="${WA}" target="_blank" rel="noopener">💬 Falar com o Denis no grupo</a>`;
 /* 1 e 2: desafio e check-in */
 const chk=()=>{const d=ST.last==today();return `<button class="chk ${d?'ok':''}" onclick="checkin()">${d?'✅ Treino de hoje registrado':'💪 TREINEI HOJE'}<small>🔥 ${ST.streak} dias seguidos · +10 XP</small></button>`};
 function checkin(){if(ST.last==today())return toast('Você já treinou hoje! Volte amanhã.');ST.last=today();ST.streak++;pts+=10;toast('+10 XP! 🔥 '+ST.streak+' dias seguidos');render()}
