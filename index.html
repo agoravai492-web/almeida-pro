@@ -682,4 +682,24 @@ if(APDB.on()){APDB.loadTc();
       if(prof)begin({u:prof.username,n:prof.name,role:prof.role=='treinador'?'t':'a',id:u.id})}}catch(e){}})()}
 addEventListener('online',()=>APDB.pushState());
 
+/* ============ painel do treinador: rede de segurança ============
+   Diagnóstico (29/12): o painel pode abrir zerado mesmo com os alunos
+   certos na nuvem, em dois casos:
+   1) a sessão restaurada na abertura é a conta LOCAL antiga do aparelho
+      (fs_users2/fs_session2, sem id) — o begin() local roda antes da
+      camada de nuvem e o loadTrainer nunca é chamado;
+   2) uma falha passageira de rede no login deixa tsList vazio.
+   Correções: aviso visível quando o treinador está numa sessão que não
+   é a da nuvem, e nova tentativa automática do loadTrainer ao renderizar
+   o Painel/Alunos com sessão de nuvem válida. */
+APDB._ltTry=0;
+const AP_dashFix=V.dash;
+V.dash=function(){let h=AP_dashFix();
+  if(CU&&CU.role=='t'&&!CU.id)h=`<div class="card" style="border:2px solid var(--o)"><h3>⚠️ Você entrou com a conta deste aparelho</h3><small>Esta sessão é a conta antiga, salva só neste celular — ela não enxerga os alunos da nuvem. Toque em <b>Sair</b> e entre de novo com o seu usuário e senha da conta online (a mesma do cadastro no site). Se o app perguntar se quer levar a conta para a nuvem, aceite.</small></div>`+h;
+  else if(CU&&CU.role=='t'&&CU.id&&APDB.tsList&&!APDB.tsList.length)h=`<div class="card"><h3>Nenhum aluno na nuvem ainda</h3><small>Quando um aluno criar a conta no app, ele aparece aqui automaticamente. Se algum aluno já se cadastrou e não aparece, confira com ele o usuário que ele criou.</small></div>`+h;
+  return h};
+const AP_renderFix=render;
+render=function(){AP_renderFix();
+  try{if(APDB.on()&&CU&&CU.id&&CU.role=='t'&&!APDB.tsList&&(tab=='dash'||tab=='alu')&&Date.now()-APDB._ltTry>20000){APDB._ltTry=Date.now();APDB.loadTrainer().then(()=>{if(APDB.tsList&&APDB.tsList.length){loadS();render()}else if(tab=='dash')AP_renderFix()})}}catch(e){}};
+
 </script></body></html>
