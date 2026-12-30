@@ -451,7 +451,22 @@ const APDB={
   /* No login: acerta trial/assinatura pelo profiles e resolve o conflito
      local × nuvem pelo updated_at mais novo. */
   async syncLogin(x){try{
-    const prof=await this.profile(x.id);this.prof=prof;
+    let prof=await this.profile(x.id);this.prof=prof;
+    /* Vínculo garantido pelo APP (correção 30/12 — vinculo-remocao):
+       cadastros reais (alunoteste, teste01) ficaram com
+       profiles.trainer_id NULL e SEM linha própria em trainer_students
+       — o gatilho handle_new_user do banco não concretizou o vínculo —
+       e o painel só mostrava esses alunos por linhas-espelho com
+       student_id NULL, então a RPC de remoção devolvia false e o botão
+       Remover falhava. O app não depende mais só do gatilho: aluno
+       logado sem treinador chama a RPC vincular_aluno_ao_treinador
+       (patch 06, security definer), que completa o vínculo do PRÓPRIO
+       aluno (profile + linha com student_id). Idempotente: com o
+       vínculo pronto, a chamada nem acontece. */
+    if(x.role=='a'&&prof&&!prof.trainer_id){
+      const ok=await this.rpc('vincular_aluno_ao_treinador');
+      if(ok){const p2=await this.profile(x.id);if(p2){prof=p2;this.prof=p2}}
+    }
     const applyProf=()=>{if(prof&&x.role=='a'){if(prof.trial_started_at)ST.trial=new Date(prof.trial_started_at).getTime();if(prof.subscribed)ST.sub=1}};
     if(prof){if(prof.name)x.n=prof.name;applyProf()}
     const r=await this.cl.from('student_state').select('data,updated_at').eq('user_id',x.id).limit(1);
@@ -530,11 +545,18 @@ const APDB={
        sem conta (student_id NULL), por nome+telefone — duplicada no
        banco ou no ST local nunca vira dois alunos no painel. */
     (linked.data||[]).forEach(p=>{if(p.anamnese)anaBySid[p.id]=p.anamnese});
-    const list=[],seenTid={},seenSid={},seenMan={};
-    (ts.data||[]).forEach(r=>{if(seenTid[r.id])return;if(r.student_id&&seenSid[r.student_id])return;
-      if(!r.student_id){const k=(r.name||'')+'|'+(r.phone||'');if(seenMan[k])return;seenMan[k]=1}
-      seenTid[r.id]=1;if(r.student_id)seenSid[r.student_id]=1;
-      const faT=r.student_id?(anaBySid[r.student_id]||null):null;list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||(faT?faT.idade||'':''),kg:faT?(+faT.peso||0):0,gc:0,freq:0,abs:0,ana:faT})});
+    const list=[],seenTid={},seenSid={},seenMan={},sidKeys={};
+    const pushRow=r=>{const faT=r.student_id?(anaBySid[r.student_id]||null):null;list.push({id:list.length,_tid:r.id,_sid:r.student_id||null,n:r.name,tel:r.phone||'',pl:r.plan||'Mensal',st:r.status||'Ativo',age:r.age||(faT?faT.idade||'':''),kg:faT?(+faT.peso||0):0,gc:0,freq:0,abs:0,ana:faT})};
+    /* Duas passagens (correção vinculo-remocao): PRIMEIRO as linhas com
+       student_id (a ficha de verdade do aluno com conta), DEPOIS as
+       linhas com student_id NULL (fichas manuais e linhas-espelho
+       legadas). Linha NULL com o mesmo nome+telefone de uma linha com
+       student_id é a espelho duplicada daquele aluno — nunca é
+       preferida nem aparece ao lado da ficha verdadeira. */
+    (ts.data||[]).filter(r=>r.student_id).forEach(r=>{if(seenTid[r.id]||seenSid[r.student_id])return;
+      seenTid[r.id]=1;seenSid[r.student_id]=1;sidKeys[(r.name||'')+'|'+(r.phone||'')]=1;pushRow(r)});
+    (ts.data||[]).filter(r=>!r.student_id).forEach(r=>{if(seenTid[r.id])return;
+      const k=(r.name||'')+'|'+(r.phone||'');if(sidKeys[k]||seenMan[k])return;seenMan[k]=1;seenTid[r.id]=1;pushRow(r)});
     (linked.data||[]).forEach(p=>{if(seenSid[p.id])return;seenSid[p.id]=1;const fa=p.anamnese||null;list.push({id:list.length,_tid:null,_sid:p.id,n:p.name,tel:'',pl:'Mensal',st:'Ativo',age:fa?(fa.idade||''):'' ,kg:fa?(+fa.peso||0):0,gc:0,freq:0,abs:0,ana:fa})});
     for(const s of list){if(!s._sid)continue;
       try{const sr=await this.cl.from('student_state').select('data').eq('user_id',s._sid).limit(1);
@@ -711,22 +733,25 @@ addS2=async function(){
   const r=await APDB.cl.from('trainer_students').insert({trainer_id:CU.id,name:n,phone:ph,plan:$('#sp').value,status:'Ativo'}).select('id').single();
   if(r.error&&String(r.error.code||'')!='23505')return AP_addS2();
   await APDB.loadTrainer();loadS();toast('Aluno adicionado');render()};
-/* Remoção de aluno na nuvem (correção pré-lançamento, 30/12):
+/* Remoção de aluno na nuvem (correção pré-lançamento, 30/12; reforço
+   vinculo-remocao no mesmo dia):
    a lista do painel é montada de trainer_students + profiles com
    trainer_id do treinador — apagar só a linha de trainer_students fazia
    o aluno VOLTAR no refresh, e o erro do supabase-js ({error}, sem
    exceção) era engolido, então o app fingia que tinha removido.
-   Agora: aluno com conta sai pela RPC remover_aluno_do_treinador
-   (security definer no banco — patch 04), que apaga a linha e limpa o
-   trainer_id; aluno manual sai pelo delete conferido em
-   trainer_students. Qualquer falha → aviso e NADA sai da lista local. */
+   Agora TUDO sai pela RPC remover_aluno_do_treinador (security definer
+   no banco — patches 04/06), que recebe _sid E _tid da ficha: apaga as
+   linhas do treinador onde id = _tid OU student_id = _sid (e as
+   linhas-espelho com student_id NULL do mesmo aluno), zera o
+   profiles.trainer_id e retorna true se o aluno era do treinador por
+   qualquer via (profile, linha com student_id ou linha pelo id).
+   Qualquer falha → aviso e NADA sai da lista local. */
 rmS=async function(i){
   if(!(APDB.on()&&CU&&CU.role=='t'))return AP_rmS(i);
   const s=S[i];if(!s)return;if(!confirm('Remover este aluno?'))return;
   let ok=false;
   try{
-    if(s._sid){ok=(await APDB.rpc('remover_aluno_do_treinador',{sid:s._sid}))===true}
-    else if(s._tid){const r=await APDB.cl.from('trainer_students').delete().eq('id',s._tid).select('id');ok=!r.error&&(r.data||[]).length>0}
+    if(s._sid||s._tid){ok=(await APDB.rpc('remover_aluno_do_treinador',{sid:s._sid||null,tid:s._tid||null}))===true}
     else ok=true;
   }catch(e){ok=false}
   if(!ok)return toast('Não foi possível remover na nuvem. Verifique a conexão e tente de novo.');
